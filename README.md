@@ -14,6 +14,40 @@ Savita already has a doctor. Yet getting that message through can mean navigatin
 
 **Savita should only have to tell her story once.** Saathi takes on the work of reaching the right clinician and getting a reply back to her.
 
+## Run the interactive demo
+
+Use Node.js 22.12+ (tested on 24), npm, Python 3.12 and [uv](https://docs.astral.sh/uv/). The scripted demo runs locally without credentials.
+
+```sh
+npm ci
+uv sync --frozen
+npm run build
+npm start
+```
+
+Open the app on port 3000. For frontend development, run `npm run dev` in another terminal. Vite forwards API requests to the server on port 3000.
+
+1. **Answer call** and listen to the Hindi dialogue with English captions. The two low step counts are identical. Savita explains why the mornings were different.
+2. **Share with Dr. Sen** after the consent question. **Activity log** shows the local Strands run and packet preparation time. In **Clinician view**, open a source record and review the uncertainties.
+3. Choose a clinician reply, then **Continue to callback** and **Call Savita back**. The Hindi reply reflects that choice. Completing the simulation schedules a check-in for 5 PM the next day in India.
+4. **Reset demo** and try **Wait for Dr. Rao**. The covering view stays locked. Simulate Dr. Rao’s return to continue with her. To reach her directly, choose **Doctor available** under **Scenario** before answering.
+
+### Optional microphone
+
+With local transcription installed, select **Record my own Hindi message** during the opening dialogue. Use a fictional example. Review, correct or re-record the Hindi draft before sending. After confirmation, the text follows the same consent rules as the scripted call. The server processes audio in memory and stores the confirmed text in the local journey. [Speech setup and verification](voice/ASR.md)
+
+### What runs locally
+
+The React client plays synthetic calls, displays simulated wearable readings and lets one operator switch roles. FastAPI keeps each browser’s journey in SQLite under `.data/`. The server checks the journey, assigned role and sharing decision before releasing the handoff or a linked record. Reset invalidates old links. This is a fictional demonstration with simulated role selection, phone delivery and follow-up. Use fictional data only.
+
+After authorization, an AWS Strands graph reads the confirmed report and links the source records in parallel. A final step joins those results and flags information to check. These steps use deterministic Python functions. The clinician selects the response. The server records graph timings separately from the time spent listening or navigating. [Handoff implementation](server/handoff.py)
+
+### Tests and credits
+
+Run `uv run --frozen pytest -q` for API, consent, persistence and concurrent action tests. For browser tests, run `npx playwright install chromium` or set `CHROMIUM_PATH` to an installed Chromium executable, then run `npm run test:e2e`.
+
+Built with Codex, React, Vite, FastAPI and AWS Strands Agents. Illustrations were generated with OpenAI ImageGen. Icons are from Lucide, with DM Sans and Noto Sans Devanagari supplied by Fontsource. [Synthetic voice credits and regeneration](voice/README.md)
+
 ## What Saathi should do
 
 1. **Listen.** Savita can call or answer a check-in in Hindi. A change in activity can prompt a question. Only Savita can explain why she missed her walk and whether she wants help.

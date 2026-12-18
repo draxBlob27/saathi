@@ -1,0 +1,102 @@
+.voice-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 12px;
+  border: 1px solid #dfebe2;
+  border-radius: 15px;
+  padding: 20px 23px;
+  background: #f1f6f2;
+  color: var(--ink);
+}
+
+.voice-input-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.voice-input-heading h3 {
+  font-size: 17px;
+}
+
+.voice-input-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 12px;
+  color: var(--teal);
+  background: var(--mint);
+}
+
+.voice-input > p {
+  font-size: 15px;
+}
+
+.voice-input .voice-input-transcript {
+  font-family: inherit;
+  width: 100%;
+  resize: vertical;
+  padding: 12px 14px;
+  border: 1px solid #dfebe2;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 19px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.voice-input .voice-input-transcript:focus {
+  outline: 2px solid var(--teal);
+}
+
+.voice-input .voice-input-error {
+  color: #8e392e;
+}
+
+.voice-input-recording,
+.voice-input-recording p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.voice-input-recording {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+
+.voice-input-recording p {
+  color: var(--ink);
+}
+
+.voice-input-recording p span {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: #b3453b;
+  border-radius: 50%;
+}
+
+.voice-input-recording time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.voice-input-actions {
+  gap: 8px 12px;
+}
+
+.voice-input-actions .link {
+  min-height: 44px;
+}
+
+@media (max-width: 550px) {
+  .voice-input {
+    padding: 16px;
+  }
+}
