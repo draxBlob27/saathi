@@ -1,0 +1,27 @@
+.vitals dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0 10px }
+.vitals dl div { padding: 14px 16px; border-radius: 14px; background: #eaf6ef; color: #087765 }
+.vitals .heartRate { background: #fff0eb; color: #bb4c44 }
+.vitals .spo2 { background: #eaf4fa; color: #2c6897 }
+.vitals .sleepHours { background: #f1effc; color: #68589f }
+.vitals dt { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600 }
+.vitals dd { margin: 6px 0 0; font-size: 28px; color: var(--ink); line-height: 1.15; font-weight: 650; letter-spacing: -.045em }
+.vitals small { font-weight: 520; font-size: 13px; margin-left: 5px; letter-spacing: 0 }
+.vitals-source { color: var(--muted); font-size: 12.5px }
+.empty-metrics { font-size: 14px; margin-top: 14px }
+.vitals.compact dl { gap: 8px }
+.vitals.compact dl div { padding: 12px }
+.vitals.compact dd { font-size: 22px }
+.vitals.compact dt { font-size: 12px; gap: 5px }
+@media (max-width: 1130px) {
+  .vitals dl, .vitals.compact dl { gap: 8px }
+  .vitals dl div { padding: 13px 10px }
+  .vitals dt { font-size: 12px; gap: 4px }
+  .vitals dd { font-size: 24px }
+}
+@media (max-width: 620px) {
+  .vitals dl { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .vitals dl div { padding: 11px 15px }
+  .vitals dt { font-size: 13px; gap: 7px }
+  .vitals dd { margin-top: 4px }
+  .vitals-source { font-size: 12px }
+}

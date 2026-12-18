@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, Check, Languages, Mic, Pause, Phone, PhoneIncoming, Play, RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import type { Action, Journey } from './api'
 import lines from '../voice/lines.json'
+import genericLines from '../voice/generic.json'
 import VoiceInput from './VoiceInput'
 
 type Clip = keyof typeof lines
+const alternatives: Partial<Record<Clip, { speaker: string, hindi: string, english: string }>> = genericLines
 const english: Record<Clip, string> = {
   intro: 'Hello Savita ji, this is Saathi. How are you feeling today?',
   report: 'It was very foggy yesterday. Today it was hard even to get out of bed. My knees have hurt more for three days. Could you tell my doctor?',
-  consent: 'Dr. Meera Rao is away. May I share your message, treatment history and past prescriptions with Dr. Arjun Sen?',
+  consent: 'Dr. Meera Rao is away. May I share your message, treatment history and past prescriptions with Dr. Arjun Sen? This includes your latest wearable readings if available.',
   grant: 'Yes, you can tell Dr. Sen.',
   decline: 'No, I’ll wait for Dr. Rao.',
   waiting: 'Of course. I haven’t shared anything with anyone else. I’ll call you as soon as Dr. Rao responds.',
@@ -16,6 +18,7 @@ const english: Record<Clip, string> = {
   primary: 'Dr. Rao has received your message. I’ll call as soon as she replies.',
   visit: 'Savita ji, your doctor has replied. Please come to the clinic today and bring your prescriptions.',
   phone: 'Savita ji, your doctor has replied. Please call the clinic today to speak with the doctor.',
+  prescription: 'Your new prescription is ready. Open Prescriptions in the app to view it.',
   followup: 'I’ll call you again tomorrow at 5 PM.',
 }
 
@@ -24,6 +27,7 @@ interface CallProps {
   available: boolean
   busy: boolean
   speech: boolean
+  pausedByDialog?: boolean
   act: (action: Action) => Promise<Journey | undefined>
   toClinician: () => void
   onActive: (active: boolean) => void
@@ -40,7 +44,7 @@ function lastLine(journey: Journey): Clip | null {
   }
 }
 
-export function Call({ journey, available, busy, act, toClinician, onActive, showLog, speech }: CallProps) {
+export function Call({ journey, available, busy, act, toClinician, onActive, showLog, speech, pausedByDialog }: CallProps) {
   const [clip, setClip] = useState<Clip | null>(() => lastLine(journey))
   const [playing, setPlaying] = useState(false)
   const [playbackError, setPlaybackError] = useState(false)
@@ -49,23 +53,48 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
   const [promptPending, setPromptPending] = useState(false)
   const audio = useRef<HTMLAudioElement>(null)
   const captionOnly = useRef(false)
-  const { stage, reply } = journey
+  const { stage, reply, patient, doctor } = journey
+  const useGeneric = !patient.demo || !doctor.demo
+  const names = patient.name.trim().split(/\s+/)
+  const firstName = names[0]
+  const initials = (names.length > 1 ? [firstName, names[names.length - 1]] : names)
+    .map(part => Array.from(part)[0]).join('').toUpperCase()
+  const doctorName = doctor.demo ? 'Dr. Rao' : doctor.name
+  const disclosureId = useId()
   const callback = stage === 'replied'
   const finished = stage === 'complete'
+  const hasNewPrescription = journey.prescriptions.some(item => item.journeyId === journey.id)
 
   useEffect(() => {
     const player = audio.current!
     return () => { player.pause() }
   }, [])
 
+  useEffect(() => {
+    // Leave playback paused after the dialog closes so the listener can resume.
+    if (pausedByDialog) audio.current?.pause()
+  }, [pausedByDialog, clip])
+
+  function dialogue(key: Clip) {
+    const alternate = useGeneric ? alternatives[key] : undefined
+    const line = alternate ?? lines[key]
+    return {
+      key,
+      src: `/audio/${key}${alternate ? 'Generic' : ''}.mp3`,
+      speaker: line.speaker === 'Saathi' ? 'Saathi' : firstName,
+      hindi: line.hindi,
+      english: alternate?.english ?? english[key],
+    }
+  }
+
   function play(next: Clip) {
     const player = audio.current!
     setClip(next)
     if (next === 'consent') setPromptPending(true)
     setPlaybackError(false)
-    if (player.getAttribute('src') !== '/audio/' + next + '.mp3') {
-      player.src = '/audio/' + next + '.mp3'
-    }
+    const { src } = dialogue(next)
+    if (player.getAttribute('src') !== src) player.src = src
+    if (pausedByDialog) return
     player.play().catch(error => {
       if (error.name !== 'AbortError') {
         setPlaybackError(true)
@@ -84,7 +113,7 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
   }
 
   async function advance(skipped = false) {
-    if (busy || !clip) return
+    if (busy || pausedByDialog || !clip) return
     const player = audio.current!
     if (callback && (skipped || player.muted)) captionOnly.current = true
     player.pause()
@@ -95,7 +124,8 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
     if (clip === 'consent') setPromptPending(false)
     if (clip === 'grant') play('shared')
     if (clip === 'decline') play('waiting')
-    if (clip === 'visit' || clip === 'phone') play('followup')
+    if (clip === 'visit' || clip === 'phone') play(hasNewPrescription ? 'prescription' : 'followup')
+    if (clip === 'prescription') play('followup')
     if (clip === 'followup' && callback) await act({ action: 'finish', captionOnly: captionOnly.current })
   }
 
@@ -113,22 +143,23 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
       }}>{muted ? <VolumeX size={20}/> : <Volume2 size={20}/>}</button>
   )
   const nextAvailable = stage === 'ready' || clip === 'grant' || clip === 'decline' || callback || promptPending
+  const line = clip && dialogue(clip)
   return (
     <section className="call" aria-label="Simulated Hindi call">
       <audio ref={audio} onEnded={() => advance()} muted={muted}
         onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}/>
-      {!clip ? (
-        <div className="hero">
+      {!line ? (
+        <div className={patient.demo ? 'hero' : 'hero custom-patient'}>
           <div className="hero-body">
             <span className="incoming"><span />{callback ? 'Callback ready' : 'Incoming call'}</span>
-            <h2>Savita Sharma</h2>
-            <p className="identity">62 years <b>·</b> Dehradun <b>·</b> <Languages size={17} /> Hindi</p>
+            <h2>{patient.name}</h2>
+            <p className="identity">{patient.age} {patient.age === 1 ? 'year' : 'years'} <b>·</b> {patient.city} <b>·</b> <Languages size={17} /> Hindi</p>
             <div className="hero-actions">
               <button className="primary answer" onClick={() => {
                 onActive(!callback)
                 play(reply ?? 'intro')
               }}>
-                <Phone size={20} fill="currentColor"/>{callback ? 'Call Savita back' : 'Answer call'}
+                <Phone size={20} fill="currentColor"/>{callback ? `Call ${firstName} back` : 'Answer call'}
               </button>
               {sound}
             </div>
@@ -138,12 +169,12 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
         <div className="conversation panel">
           <div className="between">
             <div className="caller">
-              <img src="/savita.webp" alt="" />
-              <div><h2>Savita Sharma</h2><p><PhoneIncoming size={14}/> {callback || finished ? 'Hindi callback' : 'Hindi call'}</p></div>
+              {patient.demo ? <img src="/savita.webp" alt="" /> : <span className="initials" aria-hidden="true">{initials}</span>}
+              <div><h2>{patient.name}</h2><p><PhoneIncoming size={14}/> {callback || finished ? 'Hindi callback' : 'Hindi call'}</p></div>
             </div>
             {!recordingMode && <div className="controls">
               <button className="sound" aria-label={playing ? 'Pause' : 'Play line'}
-                onClick={() => playing ? audio.current!.pause() : play(clip)}>
+                onClick={() => playing ? audio.current!.pause() : play(line.key)}>
                 {playing ? <Pause size={17}/> : <Play size={17}/>}
               </button>
               {sound}
@@ -152,17 +183,18 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
             </div>}
           </div>
           {recordingMode ? (
-            <VoiceInput journey={journey} busy={busy} onSubmit={sendReport}
+            <VoiceInput journeyId={journey.id} patientName={firstName} doctorName={doctorName} busy={busy} onSubmit={sendReport}
+              pausedByDialog={pausedByDialog}
               onFallback={() => { setRecordingMode(false); play('report') }}/>
           ) : <div className="caption" aria-live="polite">
             <div className="speaker">
-              {lines[clip].speaker}
+              {line.speaker}
               <span aria-hidden="true" className={playing ? 'bars playing' : 'bars'}>
                 {Array.from({ length: 13 }, (_, i) => <i key={i} style={{ animationDelay: -i * .17 + 's' }}/>)}
               </span>
             </div>
-            <p lang="hi">{lines[clip].hindi}</p>
-            <p>{english[clip]}</p>
+            <p lang="hi">{line.hindi}</p>
+            <p id={clip === 'consent' ? disclosureId : undefined}>{line.english}</p>
           </div>}
           {speech && stage === 'ready' && !recordingMode && (
             <button className="link record-own" disabled={busy} onClick={() => {
@@ -174,10 +206,11 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
           {playbackError && <p role="alert">Audio paused. Press play to retry or follow the captions.</p>}
           {stage === 'consent' && (
             <div className="decision">
-              <p>{promptPending ? 'Listen to the question or skip to choose a response.' : 'Choose Savita’s response'}</p>
+              <p>{promptPending ? 'Listen to the question or skip to choose a response.' : `Choose ${firstName}’s response`}</p>
               <div className="action-row">
-                <button disabled={busy || promptPending} className="primary" onClick={() => decide('grant')}><Check size={17}/> Share with Dr. Sen</button>
-                <button disabled={busy || promptPending} className="outline" onClick={() => decide('decline')}>Wait for Dr. Rao</button>
+                <button disabled={busy || promptPending} className="primary" onClick={() => decide('grant')}
+                  aria-describedby={disclosureId}><Check size={17}/> Share with Dr. Sen</button>
+                <button disabled={busy || promptPending} className="outline" onClick={() => decide('decline')}>Wait for {doctorName}</button>
               </div>
             </div>
           )}
@@ -190,15 +223,15 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
           {stage === 'waiting' && (
             <div className="decision">
               <p>Request open · Dr. Sen has no access</p>
-              <button disabled={busy} className="outline" onClick={() => decide('return')}>Simulate Dr. Rao’s return <ArrowRight size={17}/></button>
+              <button disabled={busy} className="outline" onClick={() => decide('return')}>Simulate {doctorName}’s return <ArrowRight size={17}/></button>
             </div>
           )}
-          {finished && journey.followUpAt && (
+          {finished && journey.followUpAt && reply && (
             <div className="confirmation">
               <div><Check size={17}/> Check-in scheduled for {new Date(journey.followUpAt).toLocaleDateString('en-IN',
                 { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}, 5 PM IST</div>
-              <p>{english[reply!].split('replied. ')[1]}</p>
-              <button className="link" onClick={() => play(reply!)}><RotateCcw size={15}/> Replay callback</button>
+              <p>{dialogue(reply).english.split('replied. ')[1]}</p>
+              <button className="link" onClick={() => play(reply)}><RotateCcw size={15}/> Replay callback</button>
             </div>
           )}
           {stage === 'ready' && !recordingMode && clip === 'report' && !playing && !busy &&

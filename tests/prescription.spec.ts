@@ -1,0 +1,73 @@
+import { expect, test, type Page } from '@playwright/test'
+
+async function enterClinicianReview(page: Page) {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Answer call' }).click()
+  const skip = page.getByRole('button', { name: 'Skip line' })
+  await skip.click()
+  await expect(page.getByText('Savita', { exact: true })).toBeVisible()
+  await skip.click()
+  const grant = page.getByRole('button', { name: 'Share with Dr. Sen' })
+  await expect(grant).toBeDisabled()
+  await skip.click()
+  await grant.click()
+  await page.getByRole('button', { name: 'Open clinician view' }).click()
+}
+
+async function sendPrescription(page: Page, medicine: string) {
+  await page.getByRole('button', { name: 'Write prescription' }).click()
+  const form = page.getByRole('dialog', { name: 'Write a prescription' })
+  await form.getByLabel('Medicine', { exact: true }).fill(medicine)
+  await form.getByLabel('Dosage', { exact: true }).fill('Example dose')
+  await form.getByLabel('Frequency', { exact: true }).fill('Example frequency')
+  await form.getByLabel('Duration', { exact: true }).fill('Example duration')
+  await form.getByLabel(/Additional instructions/).fill('Fictional instructions for the demo.')
+  await form.getByRole('button', { name: 'Send prescription' }).click()
+  await expect(form).toBeHidden()
+  await expect(page.getByText('Prescription sent.', { exact: true })).toBeVisible()
+}
+
+test('the covering clinician can issue a prescription before or after replying', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await enterClinicianReview(page)
+  const write = page.getByRole('button', { name: 'Write prescription' })
+  await expect(write).toHaveCount(1)
+  await expect(write).toBeInViewport({ ratio: 1 })
+  await sendPrescription(page, 'Fictional sample A')
+  await expect(page.getByRole('heading', { name: 'Respond to Savita' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Care journey', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Open clinician view' })).toBeVisible()
+  await page.getByRole('button', { name: /Prescriptions/ }).click()
+  await page.getByRole('button', { name: /Fictional sample A/ }).click()
+  const viewer = page.getByRole('dialog', { name: 'Prescription', exact: true })
+  await expect(viewer.getByText('Dr. Arjun Sen', { exact: true })).toBeVisible()
+  await expect(viewer.getByText('Fictional demo only', { exact: true })).toBeVisible()
+  await expect(viewer.getByText('Fictional instructions for the demo.')).toBeVisible()
+
+  await page.evaluate(() => { window.print = () => { document.documentElement.dataset.printRequested = 'true' } })
+  await viewer.getByRole('button', { name: 'Print or save PDF' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-print-requested', 'true')
+
+  await viewer.getByRole('button', { name: 'Close prescription' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Open clinician view' }).click()
+  await page.getByRole('radio', { name: /Call the clinic today/ }).check()
+  await page.getByRole('button', { name: 'Send reply' }).click()
+  await expect(page.getByText('Reply sent', { exact: true })).toBeVisible()
+  await sendPrescription(page, 'Fictional sample B')
+  await expect(page.getByRole('button', { name: /Fictional sample A/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Fictional sample B/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Continue to callback' }).click()
+  await page.getByRole('button', { name: 'Call Savita back' }).click()
+  const skip = page.getByRole('button', { name: 'Skip line' })
+  await skip.click()
+  await expect(page.locator('.call audio')).toHaveAttribute('src', '/audio/prescription.mp3')
+  await skip.click()
+  await skip.click()
+  await expect(page.getByRole('heading', { name: 'Follow-up scheduled' })).toBeVisible()
+
+  const delivery = page.getByRole('status').filter({ hasText: 'Prescription received' })
+  await delivery.getByRole('button', { name: 'View inbox' }).click()
+  await expect(page.getByRole('button', { name: /Fictional sample B/ })).toBeVisible()
+})

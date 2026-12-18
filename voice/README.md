@@ -1,8 +1,12 @@
 # Hindi demo audio
 
-The MP3s in [public/audio](../public/audio) are synthetic dialogue for a fictional call. They play locally without a speech service or microphone. [lines.json](lines.json) records the Hindi transcript and pronunciation of each turn. The key of each entry is its audio filename without the extension.
+The MP3s in [public/audio](../public/audio) are synthetic dialogue for a fictional call. They play locally without a speech service or microphone. [lines.json](lines.json) records the Hindi transcript and pronunciation of each turn in Savita’s call. Its keys are the audio filenames without the extension.
 
-- Savita uses the Hindi voice `hf_beta`, slowed for a measured delivery.
+[generic.json](generic.json) provides Hindi dialogue and English captions for new profiles. The dialogue omits the patient’s name and the usual doctor’s name. The covering doctor, Dr. Arjun Sen, is still named when requesting consent. The scripted knee pain report is a fictional example. Each alternate filename adds `Generic` to its key, as in `reportGeneric.mp3`. The `grant`, `shared`, `prescription` and `followup` clips work for both versions.
+
+If a clinician issued a prescription during this journey, the callback and its replay play `prescription.mp3` after the clinician’s reply and before the follow-up time. The Hindi notice directs the patient to **Prescriptions** in the app. Earlier journeys’ prescriptions stay in the inbox without triggering this notice.
+
+- Savita and the example patient use the Hindi voice `hf_beta`, slowed for a measured delivery.
 - Saathi uses the Hindi voice `hm_omega`.
 
 ## Credits
@@ -26,7 +30,7 @@ do
 done
 ```
 
-Render offline with the command below. This replaces the MP3s. Append one or more line IDs such as `intro report` to limit the render.
+Render offline with the command below. This replaces all MP3s. Append one or more line IDs such as `introGeneric reportGeneric` to limit the render.
 
 ```sh
 "$assets/venv/bin/python" voice/render.py "$assets"

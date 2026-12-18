@@ -2,8 +2,10 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 
+from server.care import send_daily
 from server.journey import Journey
 
 
@@ -32,6 +34,16 @@ def initialize(db_path: Path) -> None:
             )
             """
         )
+    with connect(db_path, write=True) as connection:
+        legacy = connection.execute(
+            "SELECT token_hash, journey FROM sessions WHERE json_type(journey, '$.patient') IS NULL"
+        ).fetchall()
+        for token_hash, journey_json in legacy:
+            journey = Journey.model_validate_json(journey_json)
+            connection.execute(
+                "UPDATE sessions SET journey = ? WHERE token_hash = ?",
+                (journey.model_dump_json(), token_hash),
+            )
 
 
 def load(
@@ -60,3 +72,21 @@ def save(
         "UPDATE sessions SET journey = ?, packet = ? WHERE token_hash = ?",
         (journey.model_dump_json(), packet_json, token_hash),
     )
+
+
+def deliver_due_daily(db_path: Path, now: datetime | None = None) -> int:
+    now = now or datetime.now(UTC)
+    delivered = 0
+    with connect(db_path, write=True) as connection:
+        rows = connection.execute(
+            "SELECT token_hash, journey FROM sessions WHERE json_extract(journey, '$.caretaker.daily') = 1"
+        ).fetchall()
+        for token_hash, journey_json in rows:
+            journey = Journey.model_validate_json(journey_json)
+            if send_daily(journey, now=now):
+                connection.execute(
+                    "UPDATE sessions SET journey = ? WHERE token_hash = ?",
+                    (journey.model_dump_json(), token_hash),
+                )
+                delivered += 1
+    return delivered

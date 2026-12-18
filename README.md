@@ -32,13 +32,34 @@ Open the app on port 3000. For frontend development, run `npm run dev` in anothe
 3. Choose a clinician reply, then **Continue to callback** and **Call Savita back**. The Hindi reply reflects that choice. Completing the simulation schedules a check-in for 5 PM the next day in India.
 4. **Reset demo** and try **Wait for Dr. Rao**. The covering view stays locked. Simulate Dr. Rao’s return to continue with her. To reach her directly, choose **Doctor available** under **Scenario** before answering.
 
+### Set up a care team
+
+**Care setup** lets you register a fictional patient and a usual doctor in either order. Review and confirm each profile. Saathi keeps one active patient per browser session. Changing the patient clears the previous patient's care data and keeps the usual doctor. A new patient starts without Savita’s records or readings. The scripted call still uses a fictional knee pain example. After a call starts, reset it before changing profiles.
+
+- **Prescriptions** are available to the assigned clinician as soon as an authorized handoff opens. Select **Write prescription**, fill in fictional directions and send. The patient can open the document immediately, print it or save it as a PDF. Sending a prescription leaves the request open for a reply. A new prescription is also announced during the callback. No pharmacy receives it.
+- **Caretaker** supports one person per patient. Enable daily summaries, patient-triggered alerts or both. Daily summaries show check-in status and the latest wearable reading, omitting transcripts, prescriptions and clinician names. The first summary arrives on enrolment. While the server is running, it checks for reports due at 9 AM IST every 30 seconds. On restart it catches up for the current day. Use **Alert caretaker** to simulate an urgent check-in request. Read updates in **Caretaker**. Removing the caretaker clears the inbox. These notifications stay within the demo and never contact emergency services.
+- **Reset demo** clears the current call, check-in and log while retaining profiles, readings, prescriptions and caretaker messages. **Care setup → Restore sample data** replaces the entire session with the original example.
+
+### Try wearable readings
+
+Open **Connect wearable** below the call. The simulated watch supplies a fictional sample. **Import CSV** offers a downloadable example. Files up to 1 MB are checked in the browser. Only the newest row's supported measurements and timestamp are submitted after confirmation. Supply a timestamp with a time zone and at least one measurement.
+
+```csv
+measuredAt,steps,heartRate,spo2,sleepHours
+2026-01-15T08:00:00+05:30,2450,76,98,7.5
+```
+
+**Bluetooth monitor** uses Web Bluetooth over HTTPS or localhost in supported browsers. It requests a device broadcasting the Bluetooth LE Heart Rate Service, takes one pulse reading and disconnects before review. For testing, use a simulated sensor. This is a one-time read. There is no continuous monitoring, Apple Health or Health Connect integration.
+
+Saathi stores up to 30 readings. Switching between simulated and imported data replaces the previous set. The health overview shows one timestamped reading and leaves unavailable measurements blank. The step chart uses the latest step count per recorded day in India. **Disconnect** clears wearable history. Previously delivered summaries stay in the inbox until sharing is revoked.
+
 ### Optional microphone
 
 With local transcription installed, select **Record my own Hindi message** during the opening dialogue. Use a fictional example. Review, correct or re-record the Hindi draft before sending. After confirmation, the text follows the same consent rules as the scripted call. The server processes audio in memory and stores the confirmed text in the local journey. [Speech setup and verification](voice/ASR.md)
 
 ### What runs locally
 
-The React client plays synthetic calls, displays simulated wearable readings and lets one operator switch roles. FastAPI keeps each browser’s journey in SQLite under `.data/`. The server checks the journey, assigned role and sharing decision before releasing the handoff or a linked record. Reset invalidates old links. This is a fictional demonstration with simulated role selection, phone delivery and follow-up. Use fictional data only.
+The React and TypeScript client plays synthetic calls and lets one operator switch roles. FastAPI keeps each browser’s journey in SQLite under `.data/`. The server checks the journey, assigned role and sharing decision before releasing the handoff or a linked record. Reset invalidates old links. All roles share a single browser session without separate credentials. The session has access to the patient data, including the caretaker inbox. There is no real doctor verification, prescribing, telephone delivery or emergency response. Use fictional data only.
 
 After authorization, an AWS Strands graph reads the confirmed report and links the source records in parallel. A final step joins those results and flags information to check. These steps use deterministic Python functions. The clinician selects the response. The server records graph timings separately from the time spent listening or navigating. [Handoff implementation](server/handoff.py)
 

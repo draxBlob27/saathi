@@ -1,0 +1,66 @@
+.wear {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  outline: none;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.wear > button { align-self: flex-start }
+.wear h3, .wear-success, .wear-example a, .wear-note {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.wear h3 svg, .wear-note svg, .wear-success { color: var(--teal) }
+dialog .wear p { margin: 0; font-size: 14px; line-height: 1.5; color: #51655e }
+.wear .action-row { justify-content: flex-end; margin-top: 6px }
+.wear .wear-source {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  width: 100%;
+  text-align: left;
+  gap: 13px;
+  padding: 14px 16px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: #51655e;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.wear-source:hover { background: #f5faf7; border-color: #87b9aa }
+.wear-source strong { display: block; font-size: 16px; color: var(--ink); margin-bottom: 2px }
+.wear-icon {
+  display: grid;
+  place-items: center;
+  width: 41px;
+  height: 41px;
+  border-radius: 13px;
+  color: var(--teal);
+  background: var(--mint);
+}
+.wear-icon.bluetooth { background: #eaf2ff; color: #3266a0 }
+.wear-icon.simulated { background: #fbefd8; color: #955418 }
+.wear-summary, .wear-example { background: #f2f6f3; border-radius: 14px; padding: 16px }
+.wear-example { display: grid; gap: 6px }
+.wear-example b { font-weight: 620; color: var(--ink) }
+.wear-example a { width: fit-content; text-decoration: none }
+.wear-summary time { display: block; font-size: 13px; color: #51655e; margin-top: 3px }
+.wear-summary dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); gap: 12px; margin: 14px 0 0 }
+.wear-summary dt { color: #51655e; font-size: 13px }
+.wear-summary dd { margin: 2px 0 0; font-size: 17px; font-weight: 680 }
+.wear-note { align-items: flex-start }
+.wear-note svg { margin-top: 1px }
+.wear-error, .wear-warning { padding: 12px; border-radius: 12px }
+.wear-error { background: #fff0e9; color: #882808 }
+.wear-warning { background: #fff4dd; color: #784609 }
+.wear-success { font-weight: 650 }
+@media (max-width: 490px) {
+  .wear .wear-source { gap: 10px; padding: 12px }
+  .wear-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .wear .action-row { flex-direction: column-reverse; align-items: stretch }
+  .wear .between { gap: 8px; flex-wrap: wrap }
+}

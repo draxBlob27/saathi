@@ -1,0 +1,51 @@
+{
+  "intro": {
+    "speaker": "Saathi",
+    "hindi": "नमस्ते, मैं साथी हूँ। आज आपकी तबीयत कैसी है?",
+    "english": "Hello, this is Saathi. How are you feeling today?",
+    "phonemes": "nəmˈʌsteː, mɛ̃ sˈaːtʰi hũ. ˈaːɟ ˌaːpkˌi təbˈiːjət kˈɛːsi hɛː?"
+  },
+  "report": {
+    "speaker": "Patient",
+    "hindi": "कल घना कोहरा था। आज तो बिस्तर से उठना भी मुश्किल था। तीन दिन से घुटनों में ज़्यादा दर्द है। क्या आप ये बात डॉक्टर को बता देंगे?",
+    "english": "It was very foggy yesterday. Today it was hard even to get out of bed. My knees have hurt more for three days. Could you tell my doctor?",
+    "phonemes": "kˈʌl ɡʰˈʌnaː kˈoːhəɾˌaː tʰaː. ˈaːɟ tˈoː bˈɪstəɾ seː ˈʊʈʰnˌaː bʰˈi mˈʊʃkɪl tʰaː. tˈiːn dˈɪn seː ɡʰˈʊʈnˌõ mẽː zjˈaːdaː dˈʌɾd hɛː. kːjaː ˌaːp jeː bˈaːt ɖˈɔkʈəɾ koː bˈʌtaː dˈẽːɡeː?"
+  },
+  "consent": {
+    "speaker": "Saathi",
+    "hindi": "डॉक्टर अभी उपलब्ध नहीं हैं। क्या मैं आपका संदेश, इलाज की जानकारी और पुराने पर्चे डॉक्टर अर्जुन सेन के साथ साझा करूँ? अगर आपकी घड़ी के ताज़ा आँकड़े उपलब्ध हैं, तो वे भी इसमें शामिल होंगे।",
+    "english": "Your usual doctor is unavailable. May I share your message, treatment history and past prescriptions with Dr. Arjun Sen? This includes your latest wearable readings if available.",
+    "phonemes": "ɖˈɔkʈəɾ ˈʌbʰi ˌʊpəlˈʌbdʰ nˈʌhĩ hɛ̃. kːjaː mɛ̃ ˌaːpkˌaː səndˈeːʃ, ɪlˈaːɟ ki ɟˌaːnkˈaːɾi ɔːɾ pʊɾˈaːneː pˈʌɾceː ɖˈɔkʈəɾ ˈʌɾɟʊn sˈeːn keː sˈaːtʰ sˈaːɟʰaː kˈʌɾũ?|ˌʌɡəɾ ˌaːpkˌi ɡʰˈʌr.i keː tˈaːzaː ˈaːnkər.ˌeː ˌʊpəlˈʌbdʰ hɛ̃, tˈoː ʋeː bʰˈi ˈɪsmˌẽː ʃˈaːmɪl hˈõɡeː.",
+    "speed": 0.94
+  },
+  "decline": {
+    "speaker": "Patient",
+    "hindi": "नहीं, मुझे अपने डॉक्टर के जवाब का इंतज़ार करना है।",
+    "english": "No, I’d like to wait for my usual doctor’s reply.",
+    "phonemes": "nəhˈiː̃|mˌʊɟʰeː ˈʌpnˌeː ɖˈɔkʈəɾ keː ɟəʋˈaːb kaː ɪntəɟˈaːɾ kˈʌɾnˌaː hɛː."
+  },
+  "primary": {
+    "speaker": "Saathi",
+    "hindi": "आपका संदेश डॉक्टर को मिल गया है। जवाब आते ही मैं आपको फ़ोन करूँगा।",
+    "english": "Your usual doctor has received your message. I’ll call as soon as they reply.",
+    "phonemes": "ˌaːpkˌaː səndˈeːʃ ɖˈɔkʈəɾ koː mˈɪl ɡˈʌjaː hɛː. ɟəʋˈaːb ˈaːteː hˈi mɛ̃ ˌaːpkˌoː fˈoːn kəɾˈũnɡaː."
+  },
+  "waiting": {
+    "speaker": "Saathi",
+    "hindi": "ठीक है। मैंने किसी और से कुछ साझा नहीं किया है। डॉक्टर का जवाब आते ही मैं आपको फ़ोन करूँगा।",
+    "english": "Of course. I haven’t shared anything with anyone else. I’ll call as soon as your usual doctor replies.",
+    "phonemes": "ʈʰˈiːk hɛː. mˈɛ̃neː kˈɪsi ɔːɾ seː kˈʊcʰ sˈaːɟʰaː nˈʌhĩ kˈɪjaː hɛː. ɖˈɔkʈəɾ kaː ɟəʋˈaːb ˈaːteː hˈi mɛ̃ ˌaːpkˌoː fˈoːn kəɾˈũnɡaː."
+  },
+  "visit": {
+    "speaker": "Saathi",
+    "hindi": "डॉक्टर का जवाब आया है। कृपया आज ही क्लिनिक आइए और अपने पर्चे साथ लाइए।",
+    "english": "Your doctor has replied. Please come to the clinic today and bring your prescriptions.",
+    "phonemes": "ɖˈɔkʈəɾ kaː ɟəʋˈaːb ˈaːjaː hɛː. kɾˈɪpjˌaː ˈaːɟ hˈi klˈɪnɪk ˈaːɪˌeː ɔːɾ ˈʌpnˌeː pˈʌɾceː sˈaːtʰ lˈaːɪˌeː."
+  },
+  "phone": {
+    "speaker": "Saathi",
+    "hindi": "डॉक्टर का जवाब आया है। कृपया आज ही क्लिनिक में फ़ोन करके डॉक्टर से बात कीजिए।",
+    "english": "Your doctor has replied. Please call the clinic today to speak with the doctor.",
+    "phonemes": "ɖˈɔkʈəɾ kaː ɟəʋˈaːb ˈaːjaː hɛː. kɾˈɪpjˌaː ˈaːɟ hˈi klˈɪnɪk mẽː fˈoːn kˈʌɾkˌeː ɖˈɔkʈəɾ seː bˈaːt kˈiːɟɪˌeː."
+  }
+}

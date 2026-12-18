@@ -1,6 +1,67 @@
 export type Reply = 'visit' | 'phone'
 
+export interface Patient {
+  name: string
+  age: number
+  city: string
+  history: string
+  demo: boolean
+}
+
+export interface Doctor {
+  name: string
+  specialty: string
+  clinic: string
+  demo: boolean
+}
+
+export interface Caretaker {
+  name: string
+  relationship: string
+  daily: boolean
+  emergency: boolean
+}
+
+export interface Reading {
+  source: 'simulated' | 'csv' | 'bluetooth'
+  measuredAt: string
+  steps: number | null
+  heartRate: number | null
+  spo2: number | null
+  sleepHours: number | null
+}
+
+export interface PrescriptionInput {
+  medicine: string
+  dosage: string
+  frequency: string
+  duration: string
+  instructions: string
+}
+
+export interface Prescription extends PrescriptionInput {
+  id: string
+  doctor: string
+  at: string
+  journeyId: string
+}
+
+export interface CareNotice {
+  id: string
+  kind: 'daily' | 'emergency'
+  at: string
+  title: string
+  detail: string
+  read: boolean
+}
+
 export interface Journey {
+  patient: Patient
+  doctor: Doctor
+  caretaker: Caretaker | null
+  readings: Reading[]
+  prescriptions: Prescription[]
+  notifications: CareNotice[]
   id: string
   version: number
   stage: 'ready' | 'consent' | 'waiting' | 'review' | 'replied' | 'complete'
@@ -33,6 +94,12 @@ export interface Packet {
 }
 
 export type Action =
+  | { action: 'patient', patient: Omit<Patient, 'demo'> }
+  | { action: 'doctor', doctor: Omit<Doctor, 'demo'> }
+  | { action: 'caretaker', caretaker: Caretaker | null }
+  | { action: 'daily' | 'emergency' | 'read' | 'restore' | 'disconnect' }
+  | { action: 'sync', reading: Reading }
+  | { action: 'prescribe', prescription: PrescriptionInput }
   | { action: 'report', doctorAvailable: boolean, transcript?: string }
   | { action: 'grant' | 'decline' | 'return' | 'reset' }
   | { action: 'finish', captionOnly: boolean }
@@ -58,7 +125,7 @@ export function submit(journey: Journey, action: Action) {
       id: journey.id,
       version: journey.version,
       ...action,
-      ...(action.action === 'reply' && { role: journey.recipient }),
+      ...((action.action === 'reply' || action.action === 'prescribe') && { role: journey.recipient }),
     }),
   })
 }

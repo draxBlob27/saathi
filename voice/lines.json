@@ -11,8 +11,8 @@
   },
   "consent": {
     "speaker": "Saathi",
-    "hindi": "डॉक्टर मीरा राव अभी उपलब्ध नहीं हैं। क्या मैं आपका संदेश, इलाज की जानकारी और पुराने पर्चे डॉक्टर अर्जुन सेन के साथ साझा करूँ?",
-    "phonemes": "ɖˈɔkʈəɾ mˈiːɾaː ɾˈaːʋ ˈʌbʰi ˌʊpəlˈʌbdʰ nˈʌhĩ hɛ̃. kːjaː mɛ̃ ˌaːpkˌaː səndˈeːʃ, ɪlˈaːɟ ki ɟˌaːnkˈaːɾi ɔːɾ pʊɾˈaːneː pˈʌɾceː ɖˈɔkʈəɾ ˈʌɾɟʊn sˈeːn keː sˈaːtʰ sˈaːɟʰaː kˈʌɾũ?"
+    "hindi": "डॉक्टर मीरा राव अभी उपलब्ध नहीं हैं। क्या मैं आपका संदेश, इलाज की जानकारी और पुराने पर्चे डॉक्टर अर्जुन सेन के साथ साझा करूँ? अगर आपकी घड़ी के ताज़ा आँकड़े उपलब्ध हैं, तो वे भी इसमें शामिल होंगे।",
+    "phonemes": "ɖˈɔkʈəɾ mˈiːɾaː ɾˈaːʋ ˈʌbʰi ˌʊpəlˈʌbdʰ nˈʌhĩ hɛ̃. kːjaː mɛ̃ ˌaːpkˌaː səndˈeːʃ, ɪlˈaːɟ ki ɟˌaːnkˈaːɾi ɔːɾ pʊɾˈaːneː pˈʌɾceː ɖˈɔkʈəɾ ˈʌɾɟʊn sˈeːn keː sˈaːtʰ sˈaːɟʰaː kˈʌɾũ?|ˌʌɡəɾ ˌaːpkˌi ɡʰˈʌr.i keː tˈaːzaː ˈaːnkər.ˌeː ˌʊpəlˈʌbdʰ hɛ̃, tˈoː ʋeː bʰˈi ˈɪsmˌẽː ʃˈaːmɪl hˈõɡeː."
   },
   "grant": {
     "speaker": "Savita",
@@ -49,6 +49,11 @@
     "speaker": "Saathi",
     "hindi": "सविता जी, डॉक्टर का जवाब आया है। कृपया आज ही क्लिनिक में फ़ोन करके डॉक्टर से बात कीजिए।",
     "phonemes": "sˈʌʋɪtˌaː ɟˈi, ɖˈɔkʈəɾ kaː ɟəʋˈaːb ˈaːjaː hɛː. kɾˈɪpjˌaː ˈaːɟ hˈi klˈɪnɪk mẽː fˈoːn kˈʌɾkˌeː ɖˈɔkʈəɾ seː bˈaːt kˈiːɟɪˌeː."
+  },
+  "prescription": {
+    "speaker": "Saathi",
+    "hindi": "आपका नया पर्चा आ गया है। इसे देखने के लिए ऐप में प्रिस्क्रिप्शन्स खोलिए।",
+    "phonemes": "ˌaːpkˌaː nˈʌjaː pˈʌɾcaː ˈaː ɡˈʌjaː hɛː. ˈɪseː dˈeːkʰnˌeː keː lˈɪeː ˈɛːp mẽː pɾˌɪskɾɪpʃˈʌns kʰˈoːlɪˌeː."
   },
   "followup": {
     "speaker": "Saathi",

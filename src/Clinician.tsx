@@ -5,7 +5,9 @@ import {
   MessageSquare, ShieldCheck, X,
 } from 'lucide-react'
 import { getPacket, getRecord } from './api'
-import type { Journey, MedicalRecord, Packet, Reply } from './api'
+import type { Journey, MedicalRecord, Packet, PrescriptionInput, Reply } from './api'
+import { ClinicianPrescriptions, WritePrescription } from './Prescription'
+import { Vitals } from './Vitals'
 import './clinician.css'
 
 const responseOptions: { value: Reply; label: string; message: string }[] = [
@@ -39,6 +41,7 @@ function formatRecordDate(date: string) {
 type ClinicianProps = {
   journey: Journey
   onReply: (reply: Reply) => Promise<void>
+  onPrescribe: (input: PrescriptionInput) => Promise<boolean>
   onJourney: () => void
   busy: boolean
 }
@@ -55,7 +58,7 @@ export default function Clinician(props: ClinicianProps) {
       <header className="clinician-page-head">
         <div>
           <h1>Clinician workspace</h1>
-          <p>Review shared context and reply to the patient’s call.</p>
+          <p>Review the handoff, reply to the call and send a prescription.</p>
         </div>
         <span className="clinician-pill clinician-pill-neutral">Simulated clinician</span>
       </header>
@@ -68,7 +71,7 @@ export default function Clinician(props: ClinicianProps) {
           <h2>{journey.consent === 'declined' ? 'Sharing was declined' : 'No handoff to review yet'}</h2>
           <p className="clinician-muted">
             {journey.consent === 'declined'
-              ? 'The patient’s records are private. The request remains open with the regular doctor.'
+              ? `The patient’s records are private. The request remains open with ${journey.doctor.name}.`
               : 'A request will appear here after Saathi reaches the regular doctor or the patient agrees to share it with a covering clinician.'}
           </p>
           <button className="clinician-button clinician-button-secondary" onClick={onJourney}>
@@ -111,20 +114,33 @@ function Handoff(props: ClinicianProps) {
   )
 }
 
+function Portrait({ name, image, className = '' }: { name: string, image?: string, className?: string }) {
+  const classes = `clinician-avatar ${className}`
+  if (image) return <img className={classes} src={image} alt="" width={56} height={56} />
+
+  const names = name.replace(/^Dr\.?\s+/i, '').trim().split(/\s+/)
+  const initials = (names.length > 1 ? [names[0], names[names.length - 1]] : names)
+    .map((part) => Array.from(part)[0]).join('').toUpperCase()
+  return <span className={classes} aria-hidden="true">{initials}</span>
+}
+
 function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
   const [record, setRecord] = useState<Packet['records'][number] | null>(null)
+  const { patient, doctor } = journey
   const covering = journey.recipient === 'covering'
+  const assignedClinician = covering ? 'Dr. Arjun Sen' : doctor.name
   const primaryStatus = covering ? 'Unavailable' : journey.reply ? 'Replied' : 'Reviewing this request'
+  const history = [...new Set([patient.history, ...packet.history].map((item) => item.trim()).filter(Boolean))]
 
   return (
     <div className="clinician-grid">
       <section className="clinician-card" aria-labelledby="clinician-patient">
         <header className="clinician-card-pad clinician-request-head">
           <div className="clinician-identity">
-            <img className="clinician-avatar" src="/savita.webp" alt="" width={56} height={56} />
+            <Portrait name={patient.name} image={patient.demo ? '/savita.webp' : undefined} />
             <div>
-              <h2 id="clinician-patient">Savita Sharma</h2>
-              <p className="clinician-muted">62 years · Arthritis care</p>
+              <h2 id="clinician-patient">{patient.name}</h2>
+              <p className="clinician-muted">{[`${patient.age} years`, patient.city].filter(Boolean).join(' · ')}</p>
             </div>
           </div>
           <div className="clinician-handoff-status">
@@ -135,20 +151,30 @@ function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
               <span className="clinician-handoff-time">Prepared in {journey.handoffMs} ms</span>
             )}
           </div>
+          <WritePrescription patient={patient.name} clinician={assignedClinician} busy={actions.busy} onPrescribe={actions.onPrescribe} />
         </header>
 
         <div className="clinician-card-pad">
           <div className={`clinician-route${covering ? '' : ' clinician-route-primary'}`}>
-            <div>
-              <strong>Dr. Meera Rao</strong>
-              <p className="clinician-muted">Regular doctor · {primaryStatus}</p>
+            <div className="clinician-route-person">
+              <Portrait name={doctor.name} image={doctor.demo ? '/rao.webp' : undefined} className="clinician-route-avatar" />
+              <div>
+                <strong>{doctor.name}</strong>
+                <p className="clinician-muted">Regular doctor · {primaryStatus}</p>
+                {(doctor.specialty || doctor.clinic) && (
+                  <p className="clinician-muted">{[doctor.specialty, doctor.clinic].filter(Boolean).join(' · ')}</p>
+                )}
+              </div>
             </div>
             {covering && (
               <>
                 <ArrowRight className="clinician-route-arrow" size={19} aria-hidden="true" />
-                <div>
-                  <strong>Dr. Arjun Sen</strong>
-                  <p className="clinician-muted">Covering rheumatologist</p>
+                <div className="clinician-route-person">
+                  <Portrait name={assignedClinician} image="/sen.webp" className="clinician-route-avatar" />
+                  <div>
+                    <strong>{assignedClinician}</strong>
+                    <p className="clinician-muted">Covering rheumatologist</p>
+                  </div>
                 </div>
               </>
             )}
@@ -163,11 +189,18 @@ function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
             </blockquote>
           </section>
 
-          {packet.history.length > 0 && (
+          {journey.readings.length > 0 && (
+            <section className="clinician-section" aria-labelledby="clinician-readings">
+              <h3 id="clinician-readings">Latest readings</h3>
+              <Vitals readings={journey.readings} compact />
+            </section>
+          )}
+
+          {history.length > 0 && (
             <section className="clinician-section" aria-labelledby="clinician-history">
               <h3 id="clinician-history">Relevant history</h3>
               <ul className="clinician-context">
-                {packet.history.map((item) => <li key={item}>{item}</li>)}
+                {history.map((item) => <li key={item}>{item}</li>)}
               </ul>
             </section>
           )}
@@ -203,7 +236,10 @@ function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
         </div>
       </section>
 
-      <ResponseCard journey={journey} {...actions} />
+      <div className="clinician-actions">
+        <ResponseCard journey={journey} {...actions} />
+        <ClinicianPrescriptions journey={journey} />
+      </div>
 
       {record && <RecordDialog journey={journey} record={record} onClose={() => setRecord(null)} />}
     </div>
@@ -212,6 +248,7 @@ function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
 
 function ResponseCard({ journey, onReply, onJourney, busy }: ClinicianProps) {
   const [choice, setChoice] = useState<Reply | null>(null)
+  const firstName = journey.patient.name.trim().split(/\s+/)[0]
   const sentResponse = responseOptions.find((option) => option.value === journey.reply)
 
   function sendReply(event: FormEvent<HTMLFormElement>) {
@@ -231,7 +268,7 @@ function ResponseCard({ journey, onReply, onJourney, busy }: ClinicianProps) {
           <span className="clinician-icon-tile"><CircleCheck size={22} aria-hidden="true" /></span>
           <h2 id="clinician-response-sent">{complete ? 'Callback complete' : 'Reply sent'}</h2>
           <p className="clinician-muted">
-            {complete ? 'Savita’s simulated callback is complete.' : 'Your reply is ready for Savita’s Hindi callback.'}
+            {complete ? `${firstName}’s simulated callback is complete.` : `Your reply is ready for ${firstName}’s Hindi callback.`}
           </p>
         </header>
         <div className="clinician-sent-reply">
@@ -250,7 +287,7 @@ function ResponseCard({ journey, onReply, onJourney, busy }: ClinicianProps) {
     <section className="clinician-card clinician-card-pad" aria-labelledby="clinician-response">
       <header className="clinician-reply-head">
         <span className="clinician-icon-tile"><MessageSquare size={21} aria-hidden="true" /></span>
-        <h2 id="clinician-response">Respond to Savita</h2>
+        <h2 id="clinician-response">Respond to {firstName}</h2>
         <p className="clinician-muted">Saathi will relay your reply on a Hindi callback.</p>
       </header>
       <form onSubmit={sendReply}>

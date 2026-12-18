@@ -39,11 +39,18 @@
   align-items: start;
 }
 
+.clinician-actions {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
 .clinician-card {
   background: var(--clinical-paper);
   border: 1px solid var(--clinical-line);
   border-radius: 1.25rem;
   overflow: hidden;
+  overflow-wrap: anywhere;
   box-shadow: 0 3px 9px #193f3707;
 }
 
@@ -52,11 +59,15 @@
 }
 
 .clinician-request-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 1rem;
   border-bottom: 1px solid var(--clinical-line);
+}
+
+.clinician-request-head > .prescription-action {
+  grid-column: 1 / -1;
 }
 
 .clinician-identity {
@@ -94,6 +105,7 @@
   border-radius: 50%;
   object-fit: cover;
   object-position: center 35%;
+  font-weight: 700;
 }
 
 .clinician-icon-tile {
@@ -152,6 +164,23 @@
   grid-template-columns: 1fr;
 }
 
+.clinician-route-person {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.clinician-route-person > div {
+  min-width: 0;
+}
+
+.clinician-route-avatar {
+  width: 2.2rem;
+  height: 2.2rem;
+  font-size: 0.82rem;
+}
+
 .clinician-route p {
   margin: 0.18rem 0 0;
   font-size: 0.82rem;
@@ -208,6 +237,10 @@
 
 .clinician-context li + li {
   margin-top: 0.35rem;
+}
+
+.clinician-context li {
+  white-space: pre-wrap;
 }
 
 .clinician-uncertainty {
@@ -505,7 +538,7 @@
 
 @media (max-width: 480px) {
   .clinician-request-head {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .clinician-handoff-status {
@@ -519,6 +552,10 @@
   .clinician-route {
     gap: 0.5rem;
     padding: 0.75rem;
+  }
+
+  .clinician-route:not(.clinician-route-primary) .clinician-route-person {
+    flex-direction: column;
   }
 
   .clinician-record-action span {

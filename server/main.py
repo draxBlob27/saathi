@@ -1,8 +1,11 @@
+import asyncio
 import hashlib
+import logging
 import os
 import re
 import secrets
-from contextlib import asynccontextmanager
+import sqlite3
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from threading import Lock
 from typing import Annotated
@@ -17,6 +20,7 @@ from server.handoff import get_record
 from server.journey import (
     Action,
     ClinicianAccessError,
+    InvalidCareActionError,
     InvalidReplyError,
     Journey,
     REPORT_MAX_CHARS,
@@ -35,6 +39,8 @@ SessionCookie = Annotated[str | None, Cookie(alias=COOKIE_NAME)]
 JourneyId = Annotated[str, Query(min_length=1, max_length=64)]
 PCM_BYTES_PER_SECOND = 16_000 * 2
 MAX_PCM_BYTES = 25 * PCM_BYTES_PER_SECOND
+DAILY_POLL_SECONDS = 30
+logger = logging.getLogger(__name__)
 recognizer_lock = Lock()
 
 
@@ -48,10 +54,25 @@ def create_app(db_path: Path | None = None) -> FastAPI:
     if db_path is None:
         db_path = Path(os.environ.get("SAATHI_DB_PATH", ROOT / ".data" / "saathi.sqlite3"))
 
+    async def daily_scheduler() -> None:
+        while True:
+            await asyncio.sleep(DAILY_POLL_SECONDS)
+            try:
+                await run_in_threadpool(store.deliver_due_daily, db_path)
+            except sqlite3.Error:
+                logger.exception("Could not update the caretaker inbox. Will retry on the next scheduled check.")
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         store.initialize(db_path)
-        yield
+        await run_in_threadpool(store.deliver_due_daily, db_path)
+        scheduler = asyncio.create_task(daily_scheduler())
+        try:
+            yield
+        finally:
+            scheduler.cancel()
+            with suppress(asyncio.CancelledError):
+                await scheduler
 
     app = FastAPI(title="Saathi Demo", lifespan=lifespan)
 
@@ -77,6 +98,10 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         return JSONResponse(
             status_code=422, content={"detail": "Select a clinician role and a reply."}
         )
+
+    @app.exception_handler(InvalidCareActionError)
+    async def invalid_care_action(request: Request, exc: InvalidCareActionError):
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
 
     @app.get("/api/journey")
     def get_journey(request: Request, response: Response, session: SessionCookie = None) -> Journey:

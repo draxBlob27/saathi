@@ -13,7 +13,9 @@ from strands.multiagent import GraphBuilder
 from strands.multiagent.base import MultiAgentBase, MultiAgentResult, Status
 
 
-SCRIPT = json.loads((Path(__file__).parent.parent / "voice" / "lines.json").read_text(encoding="utf-8"))
+VOICE = Path(__file__).parent.parent / "voice"
+SCRIPT = json.loads((VOICE / "lines.json").read_text(encoding="utf-8"))
+GENERIC = json.loads((VOICE / "generic.json").read_text(encoding="utf-8"))
 RECORDS = {
     "rx-01": {
         "id": "rx-01",
@@ -44,27 +46,26 @@ def get_record(record_id: str) -> dict | None:
     return RECORDS.get(record_id)
 
 
-def capture_report(transcript: str | None) -> dict:
+def capture_report(transcript: str | None, original_script: bool) -> dict:
     if transcript is not None:
         return {
             "transcript": transcript,
             "translation": "",
-            "summary": "Savita recorded a new message in Hindi. Review the confirmed transcript below.",
+            "summary": "The patient recorded a new message in Hindi. Review the confirmed transcript below.",
         }
     return {
-        "transcript": SCRIPT["report"]["hindi"],
-        "translation": (
-            "It was very foggy yesterday. Today it was hard even to get out of bed. "
-            "My knees have hurt more for three days. Could you tell my doctor?"
-        ),
+        "transcript": (SCRIPT if original_script else GENERIC)["report"]["hindi"],
+        "translation": GENERIC["report"]["english"],
         "summary": (
-            "Savita reports three days of worse knee pain and difficulty getting out of bed today. "
-            "She missed yesterday’s walk because of fog."
+            "The patient reports three days of worse knee pain and difficulty getting out of bed "
+            "today, and mentions heavy fog yesterday."
         ),
     }
 
 
-def link_history() -> dict:
+def link_history(patient: dict) -> dict:
+    if not patient["demo"]:
+        return {"records": [], "history": [patient["history"]] if patient["history"] else []}
     return {
         "records": [
             {key: record[key] for key in ("id", "title", "date")}
@@ -77,7 +78,7 @@ def link_history() -> dict:
 def assemble_packet(report: dict, history: dict) -> dict:
     checks = []
     if not report["translation"]:
-        checks.append("Speech recognition can miss words. Confirm any unclear details with Savita.")
+        checks.append("Speech recognition can miss words. Confirm any unclear details with the patient.")
     else:
         checks.append("Pain severity and ability to bear weight were not established on this call.")
     for record in history["records"]:
@@ -105,13 +106,14 @@ class PacketStep(MultiAgentBase):
         return MultiAgentResult(status=Status.COMPLETED, execution_count=1)
 
 
-def build_packet(recipient: str, transcript: str | None = None) -> dict:
+def build_packet(recipient: str, transcript: str | None = None, *, patient: dict, doctor: dict) -> dict:
     if recipient not in {"primary", "covering"}:
         raise ValueError("Unknown recipient")
     graph = GraphBuilder()
     graph.set_execution_timeout(5)
-    report = PacketStep("Read Hindi report", partial(capture_report, transcript))
-    history = PacketStep("Link source records", link_history)
+    original_script = patient["demo"] and doctor["demo"]
+    report = PacketStep("Read Hindi report", partial(capture_report, transcript, original_script))
+    history = PacketStep("Link source records", partial(link_history, patient))
     # Strands joins the report and history branches before assembling the packet.
     gaps = PacketStep("Flag missing details", lambda: assemble_packet(report.output, history.output))
     steps = [report, history, gaps]

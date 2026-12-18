@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, Mic, RotateCcw, Square } from 'lucide-react'
-import type { Journey } from './api'
 import './voice-input.css'
 
 const SAMPLE_RATE = 16000
@@ -17,7 +16,10 @@ type Capture = {
 }
 
 type VoiceInputProps = {
-  journey: Journey
+  journeyId: string
+  pausedByDialog?: boolean
+  patientName: string
+  doctorName: string
   busy: boolean
   onSubmit: (text: string) => void
   onFallback: () => void
@@ -77,7 +79,7 @@ function permissionMessage(reason: unknown) {
   return 'Could not start recording. Check your microphone and try again.'
 }
 
-export default function VoiceInput({ journey, busy, onSubmit, onFallback }: VoiceInputProps) {
+export default function VoiceInput({ journeyId, patientName, doctorName, busy, onSubmit, onFallback, pausedByDialog }: VoiceInputProps) {
   const heading = useId()
   const session = useRef<Capture | null>(null)
   const [phase, setPhase] = useState<Phase>('ready')
@@ -92,6 +94,15 @@ export default function VoiceInput({ journey, busy, onSubmit, onFallback }: Voic
     }
   }, [])
 
+  useEffect(() => {
+    if (!pausedByDialog || !session.current || (phase !== 'recording' && phase !== 'permission')) return
+    // A modal hides the microphone controls, including Stop recording.
+    cancelCapture(session.current)
+    session.current = null
+    setPhase('ready')
+    setError('Recording cancelled when the dialog opened. You can record again.')
+  }, [pausedByDialog, phase])
+
   async function transcribe(recording: Blob, capture: Capture) {
     const { signal } = capture.controller
     setPhase('transcribing')
@@ -100,7 +111,7 @@ export default function VoiceInput({ journey, busy, onSubmit, onFallback }: Voic
       const pcm = await pcmFromRecording(recording)
       if (signal.aborted) return
 
-      const response = await fetch(`/api/transcribe?${new URLSearchParams({ id: journey.id })}`, {
+      const response = await fetch(`/api/transcribe?${new URLSearchParams({ id: journeyId })}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/octet-stream' },
         body: pcm,
@@ -208,7 +219,7 @@ export default function VoiceInput({ journey, busy, onSubmit, onFallback }: Voic
     <section className="voice-input" aria-labelledby={heading}>
       <div className="voice-input-heading">
         <span className="voice-input-icon"><Mic size={19} aria-hidden="true" /></span>
-        <h3 id={heading}>{phase === 'review' ? 'Review your Hindi transcript' : 'Speak in Hindi as Savita'}</h3>
+        <h3 id={heading}>{phase === 'review' ? 'Review your Hindi transcript' : `Speak in Hindi as ${patientName}`}</h3>
       </div>
 
       {phase === 'ready' && (
@@ -241,7 +252,7 @@ export default function VoiceInput({ journey, busy, onSubmit, onFallback }: Voic
         {phase === 'review' && (
           <>
             <button className="primary" onClick={() => onSubmit(transcript.trim())} disabled={busy || !transcript.trim()}>
-              {busy ? 'Sending…' : 'Send to Dr. Rao'} <ArrowRight size={16} aria-hidden="true" />
+              {busy ? 'Sending…' : `Send to ${doctorName}`} <ArrowRight size={16} aria-hidden="true" />
             </button>
             <button className="outline" onClick={startRecording} disabled={busy}><RotateCcw size={16} aria-hidden="true" /> Record again</button>
           </>

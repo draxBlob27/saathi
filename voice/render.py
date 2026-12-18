@@ -9,12 +9,15 @@ import onnxruntime as ort
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "public" / "audio"
-VOICES = {"Savita": ("hf_beta", 0.78), "Saathi": ("hm_omega", 1.02)}
+PATIENT = ("hf_beta", 0.78)
+VOICES = {"Savita": PATIENT, "Patient": PATIENT, "Saathi": ("hm_omega", 1.02)}
 RATE = 24000
 
 
 def render(models, names):
     lines = json.loads((HERE / "lines.json").read_text(encoding="utf-8"))
+    generic = json.loads((HERE / "generic.json").read_text(encoding="utf-8"))
+    lines.update({f"{key}Generic": value for key, value in generic.items()})
     vocab = json.loads((models / "tokenizer.json").read_text())["model"]["vocab"]
 
     options = ort.SessionOptions()
