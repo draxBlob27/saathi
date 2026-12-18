@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight, CircleCheck, FileText, Plus, Printer, X } from 'lucide-react'
 import type { Journey, Prescription, PrescriptionInput } from './api'
+import { ActionLabel } from './Progress'
 import './prescription.css'
 
 const issuedDate = new Intl.DateTimeFormat('en-IN', {
@@ -58,7 +59,7 @@ export function WritePrescription({ patient, clinician, busy, onPrescribe }: Wri
 
   return (
     <div className="prescription-action">
-      <button type="button" className="outline" disabled={busy} aria-haspopup="dialog" onClick={() => {
+      <button type="button" className="outline prescription-write" disabled={busy} aria-haspopup="dialog" onClick={() => {
         setSent(false)
         setWriting(true)
       }}>
@@ -186,7 +187,7 @@ function PrescriptionForm({ patient, clinician, busy, onPrescribe, onClose, onSe
     <PrescriptionDialog title="Write a prescription" note={`${clinician} · For ${patient}`} onClose={onClose} locked={sending}>
       <form className="prescription-content" onSubmit={(event) => void send(event)}>
         <p className="prescription-demo">Fictional demo only</p>
-        <fieldset className="prescription-form-fields" disabled={busy || sending}>
+        <fieldset className="prescription-form-fields" aria-label="Prescription details" disabled={busy || sending}>
           {fields.map(({ name, label }) => (
             <label key={name}>{label}<input name={name} type="text" maxLength={100} required /></label>
           ))}
@@ -196,10 +197,10 @@ function PrescriptionForm({ patient, clinician, busy, onPrescribe, onClose, onSe
           </label>
         </fieldset>
         {error && <p className="prescription-error" role="alert">{error}</p>}
-        <div className="action-row">
+        <div className="action-row prescription-footer">
           <button type="button" className="outline" disabled={sending} onClick={onClose}>Cancel</button>
           <button type="submit" className="primary" disabled={busy || sending}>
-            {sending ? 'Sending…' : 'Send prescription'} <ArrowRight size={17} aria-hidden="true" />
+            <ActionLabel action="prescribe">Send prescription <ArrowRight size={17} aria-hidden="true" /></ActionLabel>
           </button>
         </div>
       </form>
@@ -240,7 +241,7 @@ function PrescriptionViewer({ patient, item, onClose }: {
             )}
           </section>
         </article>
-        <div className="action-row">
+        <div className="action-row prescription-footer">
           <button type="button" className="primary" onClick={() => window.print()}>
             <Printer size={17} aria-hidden="true" /> Print or save PDF
           </button>

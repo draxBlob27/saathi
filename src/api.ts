@@ -106,7 +106,8 @@ export type Action =
   | { action: 'reply', reply: Reply }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch('/api/' + path, init)
+  // Give a stalled request a way out. Never automatically retry a write.
+  const response = await fetch('/api/' + path, { signal: AbortSignal.timeout?.(60_000), ...init })
   if (!response.ok) {
     const reason = await response.json().catch(() => null)
     throw new Error(typeof reason?.detail === 'string' ? reason.detail : 'Could not reach Saathi. Please try again.')
@@ -130,13 +131,15 @@ export function submit(journey: Journey, action: Action) {
   })
 }
 
-function recipientQuery(journey: Journey) {
+type Recipient = Pick<Journey, 'id' | 'recipient'>
+
+function recipientQuery(journey: Recipient) {
   if (!journey.recipient) throw new Error('No clinician assigned')
   return new URLSearchParams({ id: journey.id, role: journey.recipient })
 }
 
-export const getPacket = (journey: Journey) =>
+export const getPacket = (journey: Recipient) =>
   request<Packet>('clinician?' + recipientQuery(journey))
 
-export const getRecord = (journey: Journey, id: string) =>
+export const getRecord = (journey: Recipient, id: string) =>
   request<MedicalRecord>('records/' + encodeURIComponent(id) + '?' + recipientQuery(journey))

@@ -1,5 +1,4 @@
 /* Patient journey and shared account controls */
-nav { gap: clamp(15px, 2.3vw, 32px) }
 .utilities { gap: 10px }
 .setup-trigger { color: var(--teal); background: #f4faf7; border-color: #c9e4d7; font-weight: 650 }
 .shortcuts { gap: 20px }
@@ -15,8 +14,6 @@ nav { gap: clamp(15px, 2.3vw, 32px) }
   flex: none; display: grid; place-items: center; width: 46px; height: 46px;
   border-radius: 50%; background: var(--mint); color: var(--teal); font-weight: 650;
 }
-.caretaker-link .link { margin-left: auto }
-.caretaker-link .initials + .link { margin-left: 0 }
 .panel, .modal, .call { overflow-wrap: anywhere }
 .column, .conversation { grid-template-columns: minmax(0, 1fr) }
 .custom-patient {
@@ -28,16 +25,15 @@ nav { gap: clamp(15px, 2.3vw, 32px) }
 .custom-patient .identity { max-width: 100%; flex-wrap: wrap }
 .custom-patient .answer { min-width: 0; padding-block: 10px }
 .hero-actions .sound, .icon, .controls { flex: none }
-.trend-head { margin-top: 19px; padding-top: 18px; border-top: 1px solid var(--line) }
-.chart-row { margin-block: 16px }
-.chart-day:first-child .tooltip { transform: translateX(-24%) }
-.chart-day:last-child .tooltip { transform: translateX(-75%) }
 
 /* Care setup */
 .modal.wearable, .modal.prescriptions, .modal.setup, .modal.caretaker { width: min(520px, 92vw) }
 .modal > div > .error { margin: 14px 0 0 }
 .role-option { gap: 15px; align-items: center }
 .role-option svg { color: var(--teal) }
+.role-option > svg:first-child { width: 44px; height: 44px; padding: 10px; border-radius: 14px; background: #e6f4ee }
+.role-option:nth-of-type(2) > svg:first-child { color: #315c88; background: #eaf4fd }
+.role-option:nth-of-type(3) > svg:first-child { color: #a65b29; background: #fff1dc }
 .role-option span { flex: 1; color: var(--muted) }
 .role-option strong { color: var(--ink) }
 .restore { margin-top: 14px }
@@ -58,7 +54,8 @@ nav { gap: clamp(15px, 2.3vw, 32px) }
   line-height: 1.5; display: grid; gap: 5px; justify-items: start;
 }
 .setup-success { display: flex; align-items: center; gap: 10px; color: var(--teal); font-size: 17px; font-weight: 650 }
-.setup-form .sharing-choice { grid-template-columns: auto 1fr; gap: 12px; align-items: start; cursor: pointer }
+.setup-form .sharing-choice { padding: 13px; border: 1px solid var(--line); border-radius: 14px; grid-template-columns: auto 1fr; gap: 12px; align-items: start; cursor: pointer }
+.sharing-choice:has(:checked) { border-color: var(--teal); background: #f2faf5 }
 .sharing-choice input { accent-color: var(--teal); width: 19px; height: 19px; margin: 2px 0 0 }
 .setup-form small { color: var(--muted); font-size: 13px; line-height: 1.45; font-weight: 460; display: block; margin-top: 3px }
 .setup-form .error { margin-bottom: 0; font-size: 14px }
@@ -76,15 +73,14 @@ nav { gap: clamp(15px, 2.3vw, 32px) }
 .sharing-summary .link { margin-top: 16px }
 .sharing-summary p:last-child { font-size: 14px }
 
-@media (min-width: 916px) {
-  .team { align-content: normal; grid-template-rows: auto repeat(3, 1fr) }
-  .team .doctor { padding-top: 8px }
-  .team .doctor:first-of-type { padding-bottom: 6px }
-  .layout:has(.hero) .team { min-height: 330px }
+@media (max-width: 1130px) {
+  nav button { padding-inline: 10px }
+  .utilities { gap: 5px }
 }
 @media (max-width: 1080px) {
   .site-header .wrap { gap: 8px }
-  .site-header nav { gap: 17px }
+  .site-header nav { gap: 3px }
+  .site-header nav button { padding-inline: 8px }
   nav button { font-size: 14px; gap: 6px }
   .utilities { gap: 4px }
   .shortcuts { gap: 14px }
@@ -112,11 +108,11 @@ nav { gap: clamp(15px, 2.3vw, 32px) }
   .modal h2 { font-size: 27px }
   .activity .between { gap: 5px }
   .caller { gap: 8px }
-  .site-header nav button { font-size: 13px; gap: 4px }
+  .site-header nav button { font-size: 13px; padding: 4px; gap: 4px; border-radius: 12px; min-height: 48px; flex: 1 1 auto }
   .site-header nav button .notify { position: absolute; right: -5px; top: 10px }
 }
 @media (max-width: 485px) {
-  .site-header nav button { flex-direction: column; line-height: 1.15; font-size: 12px }
+  .site-header nav button { flex-direction: column; min-width: 0; padding-inline: 2px; line-height: 1.15; font-size: 12px }
   .site-header nav { margin-top: 3px; height: 57px }
   .site-header nav button svg { display: block; height: 18px; width: 18px }
   .site-header nav button .notify { right: calc(50% - 19px); top: 7px }
@@ -128,6 +124,7 @@ nav { gap: clamp(15px, 2.3vw, 32px) }
   .site-header .brand img { width: 27px }
   .site-header .icon { width: 30px }
   .site-header nav button { font-size: 11px }
+  .timeline p { font-size: 12px }
   .setup-trigger { padding-inline: 10px; font-size: 12px; gap: 5px }
   .title-row { gap: 5px }
   .activity .link, .shortcuts .link { font-size: 12px }
@@ -142,13 +139,8 @@ nav { gap: clamp(15px, 2.3vw, 32px) }
 .rx-delivered button { margin-left: auto; flex: none }
 .prescriptions .prescription-list { margin-top: 18px }
 .setup h3 + small { color: var(--muted); display: block; margin-top: 5px; font-size: 14px }
-.chart-day:disabled { opacity: 1; cursor: default }
 @media (max-width: 400px) {
   .rx-delivered { gap: 9px; padding: 11px; font-size: 14px }
   .rx-delivered button { font-size: 13px }
   .custom-patient .identity b:last-of-type { display: block }
-}
-@media (max-width: 350px) {
-  .vitals dl div { padding: 10px }
-  .vitals dt { gap: 4px; font-size: 12px }
 }

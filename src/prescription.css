@@ -11,7 +11,7 @@
 .prescription-dialog-head {
   display: flex;
   align-items: flex-start;
-  gap: 0.85rem;
+  gap: 0.95rem;
 }
 
 .prescription-panel-head {
@@ -23,6 +23,18 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.55rem 0.85rem;
+}
+
+.prescription-action .prescription-write {
+  border-color: #a9bdac;
+  border-radius: 0.8rem;
+  background: #fdfdf7;
+  color: var(--teal, #2c624e);
+}
+
+.prescription-action .prescription-write:not(:disabled):hover {
+  border-color: var(--teal, #2c624e);
+  background: var(--mint, #e7eee5);
 }
 
 .prescription-icon {
@@ -38,7 +50,7 @@
 
 .prescription-list {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -52,15 +64,16 @@
   justify-content: flex-start;
   gap: 0.65rem;
   width: 100%;
-  padding: 0.65rem;
+  padding: 0.7rem 0.8rem;
   border: 1px solid var(--line);
-  border-radius: 0.7rem;
+  border-radius: 0.85rem;
+  background: #fbfaf5;
   text-align: start;
 }
 
 .prescription-list-button:hover {
-  border-color: #a0b9ac;
-  background: #f4f8f4;
+  border-color: #9cb3a3;
+  background: #f0f4ec;
 }
 
 .prescription-list-icon {
@@ -70,7 +83,7 @@
   height: 2.2rem;
   flex: none;
   border-radius: 0.6rem;
-  background: #edf3ee;
+  background: var(--mint, #e7eee5);
   color: var(--teal);
 }
 
@@ -88,7 +101,7 @@
 
 .prescription-list-copy small {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.8rem;
 }
 
 .prescription-list-link,
@@ -106,14 +119,14 @@
 }
 
 .prescription-dialog {
-  width: min(40rem, calc(100% - 2rem));
+  width: min(42rem, calc(100% - 2rem));
   max-width: 100%;
   max-height: calc(100dvh - 2rem);
   border: 1px solid var(--line);
   padding: 0;
   overflow: auto;
-  border-radius: 1.25rem;
-  background: #fff;
+  border-radius: 1.4rem;
+  background: #fffefa;
   color: var(--ink);
   box-shadow: 0 1.2rem 4rem #102e253d;
 }
@@ -124,18 +137,19 @@
 
 .prescription-dialog-head {
   justify-content: space-between;
-  padding: 1.25rem 1.5rem;
+  padding: 1.45rem clamp(1rem, 4.5vw, 1.8rem);
   border-bottom: 1px solid var(--line);
+  background: #f6f3ea;
 }
 
 .prescription-dialog-head h2 {
-  font: 400 1.75rem/1.16 Georgia, serif;
-  letter-spacing: -0.035em;
+  font: 400 clamp(1.75rem, 4.8vw, 2.25rem)/1.1 var(--serif, Georgia, serif);
+  letter-spacing: -0.04em;
 }
 
 .prescription-dialog-head p {
-  margin-top: 0.25rem;
-  font-size: 0.87rem;
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
 }
 
 .prescription-close {
@@ -144,6 +158,7 @@
   flex: none;
   border: 1px solid var(--line);
   border-radius: 50%;
+  background: #fffefa;
 }
 
 .prescription-close:hover {
@@ -152,21 +167,21 @@
 
 .prescription-content {
   display: grid;
-  gap: 1.1rem;
-  padding: 1.5rem;
+  gap: 1.2rem;
+  padding: clamp(1rem, 4.5vw, 1.8rem);
 }
 
 .prescription-content label {
   display: grid;
   gap: 0.35rem;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 650;
 }
 
 .prescription-form-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem;
+  gap: 0.95rem;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -186,12 +201,14 @@
 .prescription-content textarea {
   min-width: 0;
   width: 100%;
-  border: 1px solid #c6d4cc;
-  border-radius: 0.55rem;
-  padding: 0.68rem 0.75rem;
-  background: #fff;
+  border: 1px solid #cbd3c7;
+  border-radius: 0.7rem;
+  min-height: 2.8rem;
+  padding: 0.67rem 0.8rem;
+  background: #fdfcf7;
   color: var(--ink);
   font: inherit;
+  font-size: 1rem;
   font-weight: 450;
 }
 
@@ -206,15 +223,28 @@
   outline-offset: 2px;
 }
 
-.prescription-content .action-row {
+.prescription-content .prescription-footer {
   justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 1.1rem;
+}
+
+.prescription-footer > button {
+  border-radius: 0.8rem;
+}
+
+.prescription-footer > button:disabled {
+  opacity: 1;
+  background: #e7eee5;
+  color: #4a6254;
 }
 
 .prescription-sheet {
   border: 1px solid var(--line);
-  border-radius: 0.85rem;
-  padding: clamp(1rem, 4vw, 1.65rem);
-  background: #fcfbf6;
+  border-block-start: 3px solid #9eb2a1;
+  border-radius: 1rem;
+  padding: clamp(1rem, 4vw, 1.85rem);
+  background: #f9f6ee;
   overflow-wrap: anywhere;
 }
 
@@ -230,7 +260,7 @@
 
 .prescription-sheet-head h3 {
   margin-top: 0.2rem;
-  font: 400 1.85rem/1.18 Georgia, serif;
+  font: 400 1.85rem/1.18 var(--serif, Georgia, serif);
   letter-spacing: -0.035em;
 }
 
@@ -239,8 +269,8 @@
 }
 
 .prescription-sheet-brand {
-  color: var(--teal);
-  font: 700 1.2rem/1.2 Georgia, serif;
+  color: var(--teal, #2c624e);
+  font: 700 1.4rem/1.2 var(--serif, Georgia, serif);
 }
 
 .prescription-demo {
@@ -258,19 +288,19 @@
 .prescription-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.8rem 1.25rem;
-  margin: 1rem 0;
+  gap: 1rem 1.3rem;
+  margin: 1.2rem 0;
 }
 
 .prescription-details dt {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   line-height: 1.35;
 }
 
 .prescription-details dd {
   margin: 0.23rem 0 0;
-  font-size: 0.93rem;
+  font-size: 0.98rem;
   font-weight: 650;
 }
 
@@ -293,6 +323,10 @@
   .prescription-dialog-head,
   .prescription-content {
     padding: 1rem;
+  }
+
+  .prescription-list-button {
+    padding-inline: 0.65rem;
   }
 }
 

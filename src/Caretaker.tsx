@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, Bell, CalendarDays, CheckCheck, HeartHandshake, Siren, UserRoundPlus } from 'lucide-react'
+import { ActionLabel } from './Progress'
 import type { CareProps } from './CareSetup'
 import { timeIST } from './Vitals'
 
@@ -28,7 +29,7 @@ export function CaretakerForm({ journey, act, busy, onSaved }: CareProps & { onS
       <button className="outline" disabled={busy} onClick={() => setRemoving(false)}>Cancel</button>
       <button className="primary" disabled={busy} onClick={async () => {
         if (await act({ action: 'caretaker', caretaker: null })) onSaved()
-      }}>Stop sharing</button>
+      }}><ActionLabel action="caretaker">Stop sharing</ActionLabel></button>
     </div>
   </>
 
@@ -47,7 +48,7 @@ export function CaretakerForm({ journey, act, busy, onSaved }: CareProps & { onS
     {caretaker && <small>Changing the name or relationship replaces the caretaker and clears the inbox. Turning off an update removes those messages.</small>}
     {error && <div role="alert" className="error">{error}</div>}
     <div className="action-row">
-      <button className="primary" disabled={busy}>{caretaker ? 'Save preferences' : 'Allow sharing'}</button>
+      <button className="primary" disabled={busy}><ActionLabel action="caretaker">{caretaker ? 'Save preferences' : 'Allow sharing'}</ActionLabel></button>
       {caretaker && <button type="button" disabled={busy} className="link danger" onClick={() => setRemoving(true)}>Remove caretaker</button>}
     </div>
   </form>
@@ -66,13 +67,13 @@ export function CaretakerInbox({ journey, act, busy, manage, back }: CareProps &
       <span className="initials"><HeartHandshake/></span>
       <h2>Add a caretaker for {patient.name}</h2>
       <p>Share daily health reports, emergency check-in requests or both. Try the caretaker’s view in this browser.</p>
-      <button className="primary" onClick={manage}><UserRoundPlus size={17}/>Add caretaker</button>
+      <button className="primary" disabled={busy} onClick={manage}><UserRoundPlus size={17}/>Add caretaker</button>
     </section> : <div className="layout">
       <section className="panel updates">
         <div className="between">
           <h2><Bell size={20}/>Updates</h2>
           {notifications.some(item => !item.read) &&
-            <button className="link" disabled={busy} onClick={() => act({ action: 'read' })}><CheckCheck size={16}/>Mark all read</button>}
+            <button className="link" disabled={busy} onClick={() => act({ action: 'read' })}><ActionLabel action="read"><CheckCheck size={16}/>Mark all read</ActionLabel></button>}
         </div>
         {!notifications.length && <p>No updates yet. New alerts and reports will appear here.</p>}
         {notifications.map(item => <article key={item.id} className={item.kind}>
@@ -89,7 +90,7 @@ export function CaretakerInbox({ journey, act, busy, manage, back }: CareProps &
         <p>{caretaker.relationship} · Caring for {patient.name}</p>
         <div className="between">Daily report<strong>{caretaker.daily ? '9 AM IST' : 'Off'}</strong></div>
         <div className="between">Emergency alerts<strong>{caretaker.emergency ? 'On' : 'Off'}</strong></div>
-        <button className="link" onClick={manage}>Manage sharing</button>
+        <button className="link" disabled={busy} onClick={manage}>Manage sharing</button>
         <p>Demo inbox only. No calls or texts are sent. To try an alert, select “Alert caretaker” in the care journey after enabling emergency alerts.</p>
       </aside>
     </div>}

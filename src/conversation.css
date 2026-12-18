@@ -1,0 +1,125 @@
+.call .conversation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: clamp(20px, 2.4vw, 30px);
+  min-height: 0;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+
+.call-header,
+.conversation .caller,
+.conversation .caller p,
+.conversation .speaker,
+.conversation .line-player {
+  display: flex;
+  align-items: center;
+}
+.call-header { justify-content: space-between; gap: 16px }
+.conversation .caller { gap: 14px; min-width: 0 }
+.conversation .caller :is(img, .initials) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.conversation .caller h2 {
+  font: 500 26px/1.2 var(--serif, Georgia, serif);
+  letter-spacing: -.035em;
+}
+.conversation .caller p { font-size: 14px; gap: 6px; margin-top: 4px; color: var(--teal); font-weight: 550 }
+.conversation .sound,
+.play-line,
+.skip-line {
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.conversation .line-player { gap: 16px }
+.play-line { color: white; background: var(--teal) }
+.play-line:hover { background: var(--ink) }
+.skip-line { gap: 6px; padding: 0 12px; border-radius: 22px; font-weight: 650; font-size: 14px; color: var(--teal) }
+.skip-line:hover { background: var(--mint) }
+.line-time {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.line-time b { color: var(--ink); font-weight: 650 }
+.line-track { flex: 1; min-width: 0; position: relative; height: 44px; display: grid; align-items: center }
+.line-track svg { width: 100%; height: 34px }
+.line-track input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.line-track input:disabled { cursor: default }
+.line-track:has(:focus-visible) { outline: 3px solid #d8861a; outline-offset: 3px; border-radius: 6px }
+
+.conversation .caption {
+  background: #eff7f1;
+  padding: 21px 24px;
+  border-radius: 16px;
+}
+.conversation .speaker { gap: 8px; color: var(--teal); font-size: 16px; font-weight: 700 }
+.conversation .caption p {
+  font-size: 17px;
+  line-height: 1.55;
+  color: #405e55;
+}
+.conversation .caption p:lang(hi) {
+  font-family: 'Noto Sans Devanagari Variable', sans-serif;
+  font-size: clamp(21px, 1.8vw, 24px);
+  font-weight: 550;
+  color: var(--ink);
+  line-height: 1.6;
+  margin: 12px 0 10px;
+}
+.conversation .action-row { gap: 12px 16px; flex-wrap: wrap }
+.conversation :is(.primary, .outline, .link) {
+  min-height: 46px;
+  min-width: 0;
+  white-space: normal;
+  padding-block: 10px;
+  font-size: 15px;
+}
+.conversation .record-own { justify-self: start; margin-block: -6px }
+.conversation .decision p,
+.conversation .confirmation p { margin: 0 0 12px; font-size: 15px; color: #465f56 }
+.conversation .confirmation > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--teal);
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.conversation .audio-error { color: #8d3829; font-size: 15px }
+
+@media (max-width: 570px) {
+  .call .conversation { padding: 16px; gap: 16px }
+  .conversation .caller { gap: 10px }
+  .conversation .caller :is(img, .initials) { width: 43px; height: 43px }
+  .conversation .caller h2 { font-size: 22px }
+  .conversation .caller p { font-size: 13px; margin-top: 1px }
+  .conversation .line-player { gap: 10px }
+  .line-time { font-size: 13px }
+  .skip-line { padding: 0; border-radius: 50%; background: var(--mint) }
+  .skip-line span { display: none }
+  .conversation .caption { padding: 16px }
+  .conversation .caption p { font-size: 16px }
+  .conversation .caption p:lang(hi) { font-size: 20px; line-height: 1.55 }
+  .conversation .action-row { flex-direction: column; align-items: stretch; gap: 8px }
+}

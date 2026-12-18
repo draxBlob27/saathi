@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowRight, Check, Languages, Mic, Pause, Phone, PhoneIncoming, Play, RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, AudioLines, Check, Languages, Mic, Pause, Phone, PhoneIncoming, Play, RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import type { Action, Journey } from './api'
 import lines from '../voice/lines.json'
 import genericLines from '../voice/generic.json'
 import VoiceInput from './VoiceInput'
+import { ActionLabel, PendingStatus, Progress } from './Progress'
+import './conversation.css'
 
 type Clip = keyof typeof lines
+type Playback = 'paused' | 'loading' | 'playing' | 'error'
 const alternatives: Partial<Record<Clip, { speaker: string, hindi: string, english: string }>> = genericLines
 const english: Record<Clip, string> = {
   intro: 'Hello Savita ji, this is Saathi. How are you feeling today?',
@@ -44,10 +47,46 @@ function lastLine(journey: Journey): Clip | null {
   }
 }
 
+// A decorative sound pattern for the seek control. The fill tracks media time.
+const wave = Array.from({ length: 84 }, (_, i) => {
+  const size = 1 + Math.abs(Math.sin(i * 0.23) * (9 + 6 * Math.sin(i * 1.9)))
+  return `M${2 + i * 5} ${18 - size}v${size * 2}`
+}).join('')
+
+function clock(seconds: number) {
+  return `0:${String(Math.floor(seconds)).padStart(2, '0')}`
+}
+
+function SeekBar({ elapsed, duration, onSeek, disabled }: {
+  elapsed: number, duration: number, onSeek: (seconds: number) => void, disabled: boolean
+}) {
+  const fill = useId()
+  const percent = duration ? elapsed / duration * 100 : 0
+  return <>
+    <div className="line-track">
+      <svg viewBox="0 0 420 36" preserveAspectRatio="none" aria-hidden="true">
+        <linearGradient id={fill}>
+          <stop offset={percent + '%'} stopColor="var(--teal)"/>
+          <stop offset={percent + '%'} stopColor="#abc7bd"/>
+        </linearGradient>
+        <path d={wave} stroke={`url(#${fill})`} strokeWidth="3" strokeLinecap="round"/>
+      </svg>
+      <input type="range" min={0} max={duration} step={0.1} value={elapsed}
+        aria-label="Seek within line" aria-valuetext={`${clock(elapsed)} of ${clock(duration)}`}
+        disabled={disabled || !duration} onChange={event => onSeek(event.target.valueAsNumber)}/>
+    </div>
+    <span className="line-time" aria-hidden="true">
+      <b>{clock(elapsed)}</b> / {duration ? clock(duration) : '–:––'}
+    </span>
+  </>
+}
+
 export function Call({ journey, available, busy, act, toClinician, onActive, showLog, speech, pausedByDialog }: CallProps) {
   const [clip, setClip] = useState<Clip | null>(() => lastLine(journey))
-  const [playing, setPlaying] = useState(false)
-  const [playbackError, setPlaybackError] = useState(false)
+  const [playback, setPlayback] = useState<Playback>('paused')
+  const [elapsed, setElapsed] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const playing = playback === 'playing' || playback === 'loading'
   const [muted, setMuted] = useState(false)
   const [recordingMode, setRecordingMode] = useState(false)
   const [promptPending, setPromptPending] = useState(false)
@@ -75,6 +114,20 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
     if (pausedByDialog) audio.current?.pause()
   }, [pausedByDialog, clip])
 
+  function audioFailed() {
+    setPlayback('error')
+    setPromptPending(false)
+  }
+
+  useEffect(() => {
+    if (playback !== 'loading') return
+    const timer = window.setTimeout(() => {
+      audio.current?.pause()
+      audioFailed()
+    }, 15000)
+    return () => window.clearTimeout(timer)
+  }, [playback, clip])
+
   function dialogue(key: Clip) {
     const alternate = useGeneric ? alternatives[key] : undefined
     const line = alternate ?? lines[key]
@@ -91,15 +144,16 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
     const player = audio.current!
     setClip(next)
     if (next === 'consent') setPromptPending(true)
-    setPlaybackError(false)
     const { src } = dialogue(next)
-    if (player.getAttribute('src') !== src) player.src = src
+    if (player.getAttribute('src') !== src || playback === 'error') {
+      setElapsed(0)
+      setDuration(0)
+      player.src = src
+    }
     if (pausedByDialog) return
+    setPlayback('loading')
     player.play().catch(error => {
-      if (error.name !== 'AbortError') {
-        setPlaybackError(true)
-        setPromptPending(false)
-      }
+      if (error.name !== 'AbortError' && player.getAttribute('src') === src) audioFailed()
     })
   }
 
@@ -117,8 +171,8 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
     const player = audio.current!
     if (callback && (skipped || player.muted)) captionOnly.current = true
     player.pause()
-    player.currentTime = 0
-    setPlaybackError(false)
+    if (skipped) player.currentTime = 0
+    setPlayback('paused')
     if (clip === 'intro') play('report')
     if (clip === 'report') await sendReport()
     if (clip === 'consent') setPromptPending(false)
@@ -147,7 +201,17 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
   return (
     <section className="call" aria-label="Simulated Hindi call">
       <audio ref={audio} onEnded={() => advance()} muted={muted}
-        onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}/>
+        onDurationChange={({currentTarget: player}) => setDuration(Number.isFinite(player.duration) ? player.duration : 0)}
+        onTimeUpdate={event => setElapsed(event.currentTarget.currentTime)}
+        onWaiting={event => { if (!event.currentTarget.paused) setPlayback('loading') }}
+        onStalled={({currentTarget: player}) => {
+          if (!player.paused && player.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) setPlayback('loading')
+        }}
+        onError={audioFailed}
+        onPlaying={() => setPlayback('playing')}
+        onPause={event => {
+          if (event.currentTarget.paused) setPlayback(state => state === 'error' ? state : 'paused')
+        }}/>
       {!line ? (
         <div className={patient.demo ? 'hero' : 'hero custom-patient'}>
           <div className="hero-body">
@@ -167,50 +231,60 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
         </div>
       ) : (
         <div className="conversation panel">
-          <div className="between">
+          <div className="call-header">
             <div className="caller">
               {patient.demo ? <img src="/savita.webp" alt="" /> : <span className="initials" aria-hidden="true">{initials}</span>}
               <div><h2>{patient.name}</h2><p><PhoneIncoming size={14}/> {callback || finished ? 'Hindi callback' : 'Hindi call'}</p></div>
             </div>
-            {!recordingMode && <div className="controls">
-              <button className="sound" aria-label={playing ? 'Pause' : 'Play line'}
-                onClick={() => playing ? audio.current!.pause() : play(line.key)}>
-                {playing ? <Pause size={17}/> : <Play size={17}/>}
-              </button>
-              {sound}
-              {nextAvailable &&
-                <button className="sound" aria-label="Skip line" title="Skip line" disabled={busy} onClick={() => advance(true)}><SkipForward size={17}/></button>}
-            </div>}
+            {!recordingMode && sound}
           </div>
           {recordingMode ? (
             <VoiceInput journeyId={journey.id} patientName={firstName} doctorName={doctorName} busy={busy} onSubmit={sendReport}
               pausedByDialog={pausedByDialog}
               onFallback={() => { setRecordingMode(false); play('report') }}/>
-          ) : <div className="caption" aria-live="polite">
-            <div className="speaker">
-              {line.speaker}
-              <span aria-hidden="true" className={playing ? 'bars playing' : 'bars'}>
-                {Array.from({ length: 13 }, (_, i) => <i key={i} style={{ animationDelay: -i * .17 + 's' }}/>)}
-              </span>
+          ) : <>
+            <div className="line-player">
+              <button className="play-line" disabled={busy} aria-label={playing ? 'Pause' : 'Play line'}
+                title={playing ? 'Pause' : 'Play line'}
+                onClick={() => playing ? audio.current!.pause() : play(line.key)}>
+                {playing ? <Pause size={19} fill="currentColor"/> : <Play size={19} fill="currentColor"/>}
+              </button>
+              <SeekBar elapsed={elapsed} duration={duration} disabled={busy || playback === 'error'}
+                onSeek={time => {
+                  const player = audio.current!
+                  if (callback && time > player.currentTime) captionOnly.current = true
+                  player.currentTime = time
+                  setElapsed(time)
+                }}/>
+              {nextAvailable &&
+                <button className="skip-line" aria-label="Skip line" title="Skip line" disabled={busy}
+                  onClick={() => advance(true)}><SkipForward size={18}/><span>Skip line</span></button>}
             </div>
-            <p lang="hi">{line.hindi}</p>
-            <p id={clip === 'consent' ? disclosureId : undefined}>{line.english}</p>
-          </div>}
+            {playback === 'loading' && !busy && <Progress label="Preparing audio…" hints={['You can read the captions while the audio loads.']}/>}
+            {playback === 'error' && <p className="audio-error" role="alert">Audio unavailable. Press play to retry or follow the captions.</p>}
+            <div className="caption" aria-live="polite" aria-atomic="true">
+              <div className="speaker"><AudioLines size={18} aria-hidden="true"/>{line.speaker}</div>
+              <p lang="hi">{line.hindi}</p>
+              <p id={clip === 'consent' ? disclosureId : undefined}>{line.english}</p>
+            </div>
+          </>}
+          <PendingStatus actions={['report', 'finish']}/>
           {speech && stage === 'ready' && !recordingMode && (
             <button className="link record-own" disabled={busy} onClick={() => {
               audio.current?.pause()
-              setPlaybackError(false)
+              setPlayback('paused')
               setRecordingMode(true)
             }}><Mic size={16}/>Record my own Hindi message</button>
           )}
-          {playbackError && <p role="alert">Audio paused. Press play to retry or follow the captions.</p>}
           {stage === 'consent' && (
             <div className="decision">
-              <p>{promptPending ? 'Listen to the question or skip to choose a response.' : `Choose ${firstName}’s response`}</p>
+              <p>{promptPending ? 'Listen to the question or skip to choose a response.' : `Who should review ${firstName}’s message?`}</p>
               <div className="action-row">
                 <button disabled={busy || promptPending} className="primary" onClick={() => decide('grant')}
-                  aria-describedby={disclosureId}><Check size={17}/> Share with Dr. Sen</button>
-                <button disabled={busy || promptPending} className="outline" onClick={() => decide('decline')}>Wait for {doctorName}</button>
+                  aria-describedby={disclosureId}><ActionLabel action="grant"><Check size={17}/> Share with Dr. Sen</ActionLabel></button>
+                <button disabled={busy || promptPending} className="outline" onClick={() => decide('decline')}>
+                  <ActionLabel action="decline">Wait for {doctorName}</ActionLabel>
+                </button>
               </div>
             </div>
           )}
@@ -223,7 +297,9 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
           {stage === 'waiting' && (
             <div className="decision">
               <p>Request open · Dr. Sen has no access</p>
-              <button disabled={busy} className="outline" onClick={() => decide('return')}>Simulate {doctorName}’s return <ArrowRight size={17}/></button>
+              <button disabled={busy} className="outline" onClick={() => decide('return')}>
+                <ActionLabel action="return">Simulate {doctorName}’s return <ArrowRight size={17}/></ActionLabel>
+              </button>
             </div>
           )}
           {finished && journey.followUpAt && reply && (

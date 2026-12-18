@@ -1,3 +1,4 @@
+import { ActionLabel, Progress } from './Progress'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, Bluetooth as BluetoothIcon, Check, ChevronRight, Download, FileSpreadsheet,
@@ -344,7 +345,7 @@ export default function Wearables({ readings, busy, onSync, onDisconnect }: Wear
       {(!canConnect || error) && <button className="outline" onClick={() => show('csv')}>Import CSV</button>}
     </>}
 
-    {progress && <div role="status">{progress}</div>}
+    {progress && <Progress label={progress}/>}
     {progress && view === 'bluetooth' && <button className="outline" onClick={() => show('bluetooth')}>Cancel connection</button>}
     {error && <div className="wear-error" role="alert">{error}</div>}
 
@@ -358,7 +359,7 @@ export default function Wearables({ readings, busy, onSync, onDisconnect }: Wear
         <button className="outline" disabled={busy} onClick={() => show('menu')}>Cancel</button>
         <button className="primary" disabled={busy} onClick={async () => {
           if (await onSync(view.reading)) show('menu', 'Reading saved.')
-        }}>{view.reading.source === 'simulated' ? 'Sync simulated watch' : 'Save reading'}</button>
+        }}><ActionLabel action="sync">{view.reading.source === 'simulated' ? 'Sync simulated watch' : 'Save reading'}</ActionLabel></button>
       </div>
     </>}
 
@@ -369,7 +370,7 @@ export default function Wearables({ readings, busy, onSync, onDisconnect }: Wear
         <button className="outline" disabled={busy} onClick={() => show('menu')}>Cancel</button>
         <button className="primary" disabled={busy} onClick={async () => {
           if (await onDisconnect()) show('menu', 'Wearable disconnected. Saved readings removed.')
-        }}>Disconnect and clear</button>
+        }}><ActionLabel action="disconnect">Disconnect and clear</ActionLabel></button>
       </div>
     </>}
   </div>

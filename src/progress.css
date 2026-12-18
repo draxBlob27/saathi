@@ -1,0 +1,42 @@
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.progress {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.progress-ring {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-right-color: currentColor;
+  animation: progress-turn .82s linear infinite;
+}
+.progress-text { animation: progress-in .22s ease-out }
+button:disabled:has(.progress) { cursor: progress; opacity: 1 }
+@keyframes progress-turn { to { transform: rotate(360deg) } }
+@keyframes progress-in { from { opacity: .3; transform: translateY(2px) } }
+.background-progress { color: var(--teal); margin-bottom: 16px }
+.pending-call { display: grid; place-content: center; justify-items: center; gap: 16px; min-height: 300px; background: #eef6f0 }
+.pending-call h2 { font: 500 28px var(--serif) }
+.opening { min-height: 42vh; display: grid; place-content: center; color: var(--teal) }
+.opening .progress { font-size: 18px; gap: 14px }
+.opening .progress-ring { width: 26px; height: 26px; border-width: 3px }
+@media (prefers-reduced-motion: reduce) {
+  .progress-ring, .progress-text { animation: none }
+}

@@ -55,3 +55,44 @@ test('refusal keeps the request open for the usual doctor on mobile', async ({ p
   await expect(page.getByText('Dr. Meera Rao')).toBeVisible()
   await expect(page.getByText('Dr. Arjun Sen')).toHaveCount(0)
 })
+
+test('changing views while consent or a reply is saving restores the correct call', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await decision(page)
+  const progress = page.locator('.progress')
+  const grant = Promise.withResolvers<void>()
+  const reply = Promise.withResolvers<void>()
+  await page.route('**/api/action', async route => {
+    const action = route.request().postDataJSON().action
+    if (action === 'grant') await grant.promise
+    if (action === 'reply') await reply.promise
+    await route.continue()
+  })
+  const journey = page.getByRole('button', { name: 'Care journey', exact: true }).first()
+  try {
+    await page.getByRole('button', { name: 'Share with Dr. Sen' }).click()
+    await expect(progress).toContainText('Preparing the handoff…')
+    await expect(progress.locator('.progress-ring')).toHaveCSS('animation-name', 'none')
+    await page.getByRole('button', { name: 'Activity log' }).click()
+    await expect(progress).toContainText('Preparing the handoff…')
+    await journey.click()
+    await expect(progress).toContainText('Preparing the handoff…')
+    await expect(page.getByRole('button', { name: 'Skip line' })).toHaveCount(0)
+    grant.resolve()
+    await expect(page.locator('.caption')).toContainText('Dr. Sen has received')
+    await page.getByRole('button', { name: 'Open clinician view' }).click()
+    await page.getByRole('radio', { name: /Visit the clinic/ }).check()
+    await page.getByRole('button', { name: 'Send reply' }).click()
+    await expect(progress).toContainText('Sending reply…')
+    await journey.click()
+    await expect(progress).toContainText('Sending reply…')
+    await expect(page.getByRole('button', { name: 'Connect wearable' })).toBeDisabled()
+    reply.resolve()
+    await expect(page.getByRole('button', { name: 'Call Savita back' })).toBeEnabled()
+    await expect(progress).toHaveCount(0)
+    await expect(page.locator('.caption')).toHaveCount(0)
+  } finally {
+    grant.resolve()
+    reply.resolve()
+  }
+})

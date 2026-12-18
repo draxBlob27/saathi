@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, Mic, RotateCcw, Square } from 'lucide-react'
+import { Progress } from './Progress'
 import './voice-input.css'
 
 const SAMPLE_RATE = 16000
@@ -225,14 +226,23 @@ export default function VoiceInput({ journeyId, patientName, doctorName, busy, o
       {phase === 'ready' && (
         <p>Use fictional details only. Saathi’s server transcribes the audio without saving the recording. Review the text before sending it.</p>
       )}
-      {phase === 'permission' && <p role="status">Allow microphone access to start recording.</p>}
+      {phase === 'permission' &&
+        <Progress label="Waiting for microphone access…" hints={['Allow microphone access in your browser to start recording.']}/>}
       {phase === 'recording' && (
-        <div className="voice-input-recording">
-          <p role="status"><span aria-hidden="true" /> Recording · Stops automatically after 24 seconds</p>
-          <time aria-hidden="true">0:{String(elapsed).padStart(2, '0')} / 0:24</time>
-        </div>
+        <>
+          <div className="voice-input-recording">
+            <p role="status"><span aria-hidden="true" /> Recording · Stops automatically after 24 seconds</p>
+            <time aria-hidden="true">0:{String(elapsed).padStart(2, '0')} / 0:24</time>
+          </div>
+          <progress className="recording-time" value={elapsed} max={MAX_RECORD_SECONDS} aria-label="Recording time"
+            aria-valuetext={`${elapsed} of ${MAX_RECORD_SECONDS} seconds`}/>
+        </>
       )}
-      {phase === 'transcribing' && <p role="status">Transcribing your Hindi message…</p>}
+      {phase === 'transcribing' &&
+        <Progress label="Transcribing your Hindi message…" hints={[
+          'The first recording can take longer while the speech model loads.',
+          'You can review and edit the transcript before sending it.',
+        ]}/>}
       {phase === 'review' && (
         <>
           <label htmlFor="draft">Check for misheard words. You can edit the text or record again.</label>
@@ -252,7 +262,7 @@ export default function VoiceInput({ journeyId, patientName, doctorName, busy, o
         {phase === 'review' && (
           <>
             <button className="primary" onClick={() => onSubmit(transcript.trim())} disabled={busy || !transcript.trim()}>
-              {busy ? 'Sending…' : `Send to ${doctorName}`} <ArrowRight size={16} aria-hidden="true" />
+              Send to {doctorName} <ArrowRight size={16} aria-hidden="true" />
             </button>
             <button className="outline" onClick={startRecording} disabled={busy}><RotateCcw size={16} aria-hidden="true" /> Record again</button>
           </>

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
-  ArrowLeft, ArrowRight, Check, CircleCheck, FileText, LockKeyhole,
-  MessageSquare, ShieldCheck, X,
+  ArrowLeft, ArrowRight, CalendarClock, Check, CircleCheck, FileText,
+  LockKeyhole, MessageSquare, ShieldCheck, TriangleAlert, X,
 } from 'lucide-react'
 import { getPacket, getRecord } from './api'
 import type { Journey, MedicalRecord, Packet, PrescriptionInput, Reply } from './api'
 import { ClinicianPrescriptions, WritePrescription } from './Prescription'
+import { ActionLabel, Progress } from './Progress'
 import { Vitals } from './Vitals'
 import './clinician.css'
 
@@ -22,6 +23,9 @@ const responseOptions: { value: Reply; label: string; message: string }[] = [
     message: 'Please call the clinic today to speak with the doctor.',
   },
 ]
+
+const handoffHints = ['Opening the shared handoff', 'Loading links to source records']
+const recordHints = ['Opening the original document', 'Loading the record details']
 
 const recordDateFormat = new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'medium',
@@ -84,31 +88,38 @@ export default function Clinician(props: ClinicianProps) {
 }
 
 function Handoff(props: ClinicianProps) {
-  const { journey } = props
+  const { id, recipient } = props.journey
   const [packet, setPacket] = useState<Packet | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let active = true
-    getPacket(journey).then(
+    getPacket({ id, recipient }).then(
       (data) => { if (active) setPacket(data) },
       () => { if (active) setFailed(true) },
     )
     return () => { active = false }
-  }, [journey, attempt])
+  }, [id, recipient, attempt])
 
   if (packet) return <RequestContent {...props} packet={packet} />
 
   return (
     <section className="clinician-card clinician-card-pad clinician-empty">
       <span className="clinician-icon-tile"><FileText size={24} aria-hidden="true" /></span>
-      <h2 role={failed ? 'alert' : 'status'}>{failed ? 'Couldn’t load the handoff' : 'Loading the handoff…'}</h2>
-      {failed && (
-        <button className="clinician-button clinician-button-secondary" onClick={() => {
-          setFailed(false)
-          setAttempt(attempt + 1)
-        }}>Try again</button>
+      {failed ? (
+        <>
+          <div role="alert"><h2>Couldn’t load the handoff</h2></div>
+          <button className="clinician-button clinician-button-secondary" onClick={() => {
+            setFailed(false)
+            setAttempt(attempt + 1)
+          }}>Try again</button>
+        </>
+      ) : (
+        <>
+          <h2>Patient handoff</h2>
+          <div className="clinician-loading"><Progress label="Loading patient history…" hints={handoffHints} /></div>
+        </>
       )}
     </section>
   )
@@ -155,7 +166,7 @@ function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
         </header>
 
         <div className="clinician-card-pad">
-          <div className={`clinician-route${covering ? '' : ' clinician-route-primary'}`}>
+          <section className={`clinician-route${covering ? '' : ' clinician-route-primary'}`} aria-label="Care team and routing">
             <div className="clinician-route-person">
               <Portrait name={doctor.name} image={doctor.demo ? '/rao.webp' : undefined} className="clinician-route-avatar" />
               <div>
@@ -178,7 +189,7 @@ function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
                 </div>
               </>
             )}
-          </div>
+          </section>
 
           <section className="clinician-section" aria-labelledby="clinician-change">
             <h3 id="clinician-change">{journey.customReport ? 'Patient report' : 'What changed'}</h3>
@@ -207,7 +218,7 @@ function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
 
           {packet.uncertainties.length > 0 && (
             <section className="clinician-section clinician-uncertainty" aria-labelledby="clinician-uncertainty">
-              <h3 id="clinician-uncertainty">Still to clarify</h3>
+              <h3 id="clinician-uncertainty"><TriangleAlert size={17} aria-hidden="true" /> Still to clarify</h3>
               <ul className="clinician-context">
                 {packet.uncertainties.map((item) => <li key={item}>{item}</li>)}
               </ul>
@@ -241,7 +252,7 @@ function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
         <ClinicianPrescriptions journey={journey} />
       </div>
 
-      {record && <RecordDialog journey={journey} record={record} onClose={() => setRecord(null)} />}
+      {record && <RecordDialog key={record.id} journey={journey} record={record} onClose={() => setRecord(null)} />}
     </div>
   )
 }
@@ -266,10 +277,12 @@ function ResponseCard({ journey, onReply, onJourney, busy }: ClinicianProps) {
       <section className="clinician-card clinician-card-pad" aria-labelledby="clinician-response-sent">
         <header className="clinician-reply-head">
           <span className="clinician-icon-tile"><CircleCheck size={22} aria-hidden="true" /></span>
-          <h2 id="clinician-response-sent">{complete ? 'Callback complete' : 'Reply sent'}</h2>
-          <p className="clinician-muted">
-            {complete ? `${firstName}’s simulated callback is complete.` : `Your reply is ready for ${firstName}’s Hindi callback.`}
-          </p>
+          <div>
+            <h2 id="clinician-response-sent">{complete ? 'Callback complete' : 'Reply sent'}</h2>
+            <p className="clinician-muted">
+              {complete ? `${firstName}’s simulated callback is complete.` : `Your reply is ready for ${firstName}’s Hindi callback.`}
+            </p>
+          </div>
         </header>
         <div className="clinician-sent-reply">
           <strong>{sentResponse.label}</strong>
@@ -287,8 +300,10 @@ function ResponseCard({ journey, onReply, onJourney, busy }: ClinicianProps) {
     <section className="clinician-card clinician-card-pad" aria-labelledby="clinician-response">
       <header className="clinician-reply-head">
         <span className="clinician-icon-tile"><MessageSquare size={21} aria-hidden="true" /></span>
-        <h2 id="clinician-response">Respond to {firstName}</h2>
-        <p className="clinician-muted">Saathi will relay your reply on a Hindi callback.</p>
+        <div>
+          <h2 id="clinician-response">Respond to {firstName}</h2>
+          <p className="clinician-muted">Saathi will relay your reply on a Hindi callback.</p>
+        </div>
       </header>
       <form onSubmit={sendReply}>
         <fieldset className="clinician-reply-options" disabled={busy}>
@@ -304,19 +319,20 @@ function ResponseCard({ journey, onReply, onJourney, busy }: ClinicianProps) {
           ))}
         </fieldset>
         <button type="submit" className="clinician-button clinician-reply-button" disabled={!choice || busy}>
-          {busy ? 'Sending reply…' : 'Send reply'} <ArrowRight size={17} aria-hidden="true" />
+          <ActionLabel action="reply">Send reply <ArrowRight size={17} aria-hidden="true" /></ActionLabel>
         </button>
-        <p className="clinician-muted clinician-reply-note">Saathi will check in tomorrow at 5:00 PM IST.</p>
+        <p className="clinician-muted clinician-reply-note clinician-check-in"><CalendarClock size={16} aria-hidden="true" /> Saathi will check in tomorrow at 5:00 PM IST.</p>
       </form>
     </section>
   )
 }
 
 function RecordDialog({ journey, record, onClose }: {
-  journey: Journey
+  journey: Pick<Journey, 'id' | 'recipient'>
   record: Packet['records'][number]
   onClose: () => void
 }) {
+  const { id, recipient } = journey
   const dialog = useRef<HTMLDialogElement>(null)
   const [original, setOriginal] = useState<MedicalRecord | null>(null)
   const [failed, setFailed] = useState(false)
@@ -329,19 +345,22 @@ function RecordDialog({ journey, record, onClose }: {
 
   useEffect(() => {
     let active = true
-    getRecord(journey, record.id).then(
+    getRecord({ id, recipient }, record.id).then(
       (data) => { if (active) setOriginal(data) },
       () => { if (active) setFailed(true) },
     )
     return () => { active = false }
-  }, [journey, record.id, attempt])
+  }, [id, recipient, record.id, attempt])
 
   return (
     <dialog ref={dialog} className="clinician-dialog" aria-labelledby="clinician-original-title" onClose={onClose}>
       <header className="clinician-card-pad clinician-dialog-head">
-        <div>
-          <h2 id="clinician-original-title">{original?.title ?? record.title}</h2>
-          <p className="clinician-muted">Simulated source record · {formatRecordDate(original?.date ?? record.date)}</p>
+        <div className="clinician-dialog-identity">
+          <span className="clinician-icon-tile"><FileText size={20} aria-hidden="true" /></span>
+          <div>
+            <h2 id="clinician-original-title">{original?.title ?? record.title}</h2>
+            <p className="clinician-muted">Simulated source record · {formatRecordDate(original?.date ?? record.date)}</p>
+          </div>
         </div>
         <button type="button" className="clinician-dialog-close" aria-label="Close record" onClick={() => dialog.current?.close()}>
           <X size={20} aria-hidden="true" />
@@ -361,7 +380,11 @@ function RecordDialog({ journey, record, onClose }: {
               setAttempt(attempt + 1)
             }}>Try again</button>
           </div>
-        ) : <p className="clinician-muted" role="status">Loading record…</p>}
+        ) : (
+          <div className="clinician-loading clinician-record-loading">
+            <Progress label="Loading source record…" hints={recordHints} />
+          </div>
+        )}
       </div>
     </dialog>
   )

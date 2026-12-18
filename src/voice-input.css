@@ -2,11 +2,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  gap: 12px;
-  border: 1px solid #dfebe2;
-  border-radius: 15px;
-  padding: 20px 23px;
-  background: #f1f6f2;
+  gap: 16px;
+  border-radius: 16px;
+  padding: 21px 24px;
+  background: #eff7f1;
   color: var(--ink);
 }
 
@@ -17,7 +16,7 @@
 }
 
 .voice-input-heading h3 {
-  font-size: 17px;
+  font-size: 20px;
 }
 
 .voice-input-icon {
@@ -26,25 +25,27 @@
   width: 36px;
   height: 36px;
   flex: none;
-  border-radius: 12px;
-  color: var(--teal);
-  background: var(--mint);
+  border-radius: 50%;
+  color: white;
+  background: var(--teal);
 }
 
-.voice-input > p {
-  font-size: 15px;
+.voice-input > :is(p, label) {
+  color: #405e55;
+  font-size: 16px;
+  line-height: 1.55;
 }
 
 .voice-input .voice-input-transcript {
-  font-family: inherit;
+  font-family: 'Noto Sans Devanagari Variable', sans-serif;
   width: 100%;
   resize: vertical;
   padding: 12px 14px;
-  border: 1px solid #dfebe2;
+  border: 1px solid #aec6bb;
   border-radius: 10px;
   background: #fff;
   color: var(--ink);
-  font-size: 19px;
+  font-size: 20px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -83,9 +84,23 @@
 }
 
 .voice-input-recording time {
-  color: var(--muted);
+  color: var(--ink);
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
+
+.recording-time {
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #d1e5dc;
+}
+.recording-time::-webkit-progress-bar { background: transparent }
+.recording-time::-webkit-progress-value { background: var(--teal) }
+.recording-time::-moz-progress-bar { background: var(--teal) }
 
 .voice-input-actions {
   gap: 8px 12px;
@@ -99,4 +114,5 @@
   .voice-input {
     padding: 16px;
   }
+  .voice-input-heading h3 { font-size: 18px }
 }

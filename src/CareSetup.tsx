@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, HeartHandshake, RotateCcw, Stethoscope, UserRound } from 'lucide-react'
+import { ActionLabel } from './Progress'
 import type { Action, Journey } from './api'
 
 export type CareProps = {
@@ -75,7 +76,7 @@ export function CareSetup({ journey, busy, act, caretaker, done, reset, inCall }
     <p>This deletes the current journey, profiles, prescriptions, wearable readings and caretaker inbox, then restores the original demo.</p>
     <div className="action-row">
       <button className="outline" disabled={busy} onClick={goBack}>Cancel</button>
-      <button className="primary" disabled={busy} onClick={() => act({ action: 'restore' })}>Restore sample data</button>
+      <button className="primary" disabled={busy} onClick={() => act({ action: 'restore' })}><ActionLabel action="restore">Restore sample data</ActionLabel></button>
     </div>
   </>
 
@@ -104,7 +105,7 @@ export function CareSetup({ journey, busy, act, caretaker, done, reset, inCall }
       <button className="outline" disabled={busy} onClick={() => setStep(profile.action)}>Edit details</button>
       <button className="primary" disabled={busy || !editable} onClick={async () => {
         if (await act(profile)) setStep('saved')
-      }}>Confirm {profile.action}</button>
+      }}><ActionLabel action={profile.action}>Confirm {profile.action}</ActionLabel></button>
     </div>
   </>
 

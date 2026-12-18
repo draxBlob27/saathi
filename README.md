@@ -32,6 +32,8 @@ Open the app on port 3000. For frontend development, run `npm run dev` in anothe
 3. Choose a clinician reply, then **Continue to callback** and **Call Savita back**. The Hindi reply reflects that choice. Completing the simulation schedules a check-in for 5 PM the next day in India.
 4. **Reset demo** and try **Wait for Dr. Rao**. The covering view stays locked. Simulate Dr. Rao’s return to continue with her. To reach her directly, choose **Doctor available** under **Scenario** before answering.
 
+While a request runs, Saathi shows a short message next to the action after 180 ms. Longer waits can show a rotating hint. The original announcement stays available to screen readers, and reduced motion keeps the message still. The app accepts one update at a time. You can switch views during the update. Background checks for changes in other tabs run quietly every five seconds while this tab is visible.
+
 ### Set up a care team
 
 **Care setup** lets you register a fictional patient and a usual doctor in either order. Review and confirm each profile. Saathi keeps one active patient per browser session. Changing the patient clears the previous patient's care data and keeps the usual doctor. A new patient starts without Savita’s records or readings. The scripted call still uses a fictional knee pain example. After a call starts, reset it before changing profiles.
@@ -51,7 +53,7 @@ measuredAt,steps,heartRate,spo2,sleepHours
 
 **Bluetooth monitor** uses Web Bluetooth over HTTPS or localhost in supported browsers. It requests a device broadcasting the Bluetooth LE Heart Rate Service, takes one pulse reading and disconnects before review. For testing, use a simulated sensor. This is a one-time read. There is no continuous monitoring, Apple Health or Health Connect integration.
 
-Saathi stores up to 30 readings. Switching between simulated and imported data replaces the previous set. The health overview shows one timestamped reading and leaves unavailable measurements blank. The step chart uses the latest step count per recorded day in India. **Disconnect** clears wearable history. Previously delivered summaries stay in the inbox until sharing is revoked.
+Saathi stores up to 30 readings. Switching between simulated and imported data replaces the previous set. The health overview shows one timestamped reading and leaves unavailable measurements blank. Select **Steps**, **Heart rate**, **Blood oxygen** or **Sleep** to compare the last 7 or 14 days. The chart takes the latest available measurement of that metric for each day in India. Missing days leave gaps and do not count toward the average. Hover, tap or use the keyboard to inspect a point. **Disconnect** clears wearable history. Previously delivered summaries stay in the inbox until sharing is revoked.
 
 ### Optional microphone
 
