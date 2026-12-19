@@ -1,135 +1,44 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowLeft, Check, ChevronDown, CircleHelp, ClipboardClock, History,
-  FileText, HeartHandshake, ListChecks, RotateCcw, Route, Siren, SlidersHorizontal, Stethoscope, UserRoundPlus, Workflow, X,
+  ArrowLeft, CalendarDays, Check, ChevronDown, ClipboardClock, FileText,
+  ListChecks, Siren, SlidersHorizontal, Workflow,
 } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/lora'
 import '@fontsource-variable/noto-sans-devanagari'
 import './style.css'
+import './care.css'
 import { getFeatures, getJourney, submit } from './api'
 import type { Action, Journey } from './api'
-import { ActionLabel, ActionProgress, PendingAction, Progress } from './Progress'
+import { ActionProgress, PendingAction, Progress } from './Progress'
 import { Call } from './Call'
 import Clinician from './Clinician'
-import { CareSetup } from './CareSetup'
-import type { CareProps } from './CareSetup'
-import { CaretakerForm, CaretakerInbox } from './Caretaker'
-import { PrescriptionInbox } from './Prescription'
-import Wearables from './Wearables'
-import './care.css'
+import { CaretakerInbox } from './Caretaker'
 import { Activity, CareTeam, DemoNote, Timeline } from './JourneyPanels'
-
-const screens = [
-  { name: 'Care journey', icon: Route },
-  { name: 'Clinician view', icon: Stethoscope },
-  { name: 'Caretaker', icon: HeartHandshake },
-  { name: 'Activity log', icon: History },
-] as const
-type Screen = typeof screens[number]['name']
-const titles = {
-  about: 'How it works', reset: 'Reset demo?', scenario: 'Choose a scenario',
-  setup: 'Care setup', caretaker: 'Caretaker sharing', emergency: 'Alert caretaker?',
-  prescriptions: 'Prescriptions', wearable: 'Connect a wearable',
-}
-type DialogType = keyof typeof titles
-
-function Modal({ kind, close, open, journey, act, busy, available, setAvailable, navigate, error, inCall }: CareProps & {
-  kind: DialogType
-  close: () => void
-  open: (kind: DialogType) => void
-  available: boolean
-  setAvailable: (value: boolean) => void
-  navigate: (screen: Screen) => void
-  error: string
-  inCall: boolean
-}) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const el = dialog.current!
-    el.showModal()
-    return () => { el.close() }
-  }, [])
-
-  function goTo(screen: Screen) {
-    close()
-    navigate(screen)
-  }
-
-  return (
-    <dialog ref={dialog} className={'modal ' + kind} onCancel={e => { e.preventDefault(); if (!busy) close() }}
-      aria-labelledby="dialog-title" onClick={e => { if (!busy && e.target === dialog.current) close() }}>
-      <div>
-        <div className="between">
-          <h2 id="dialog-title">{titles[kind]}</h2>
-          <button className="icon" aria-label="Close" disabled={busy} onClick={close}><X size={20}/></button>
-        </div>
-        {kind === 'setup' && <CareSetup journey={journey} act={act} busy={busy} inCall={inCall}
-          done={() => goTo('Care journey')} caretaker={() => open('caretaker')} reset={() => open('reset')}/>}
-        {kind === 'caretaker' && <CaretakerForm journey={journey} act={act} busy={busy}
-          onSaved={() => goTo('Caretaker')}/>}
-        {kind === 'emergency' && journey.caretaker?.emergency && <>
-          <p>Send an urgent check-in request to {journey.caretaker.name}’s demo inbox? This simulation does not contact anyone outside Saathi or call emergency services.</p>
-          <div className="action-row">
-            <button className="outline" disabled={busy} onClick={close}>Cancel</button>
-            <button className="primary alert-action" disabled={busy} onClick={async () => {
-              if (await act({ action: 'emergency' })) goTo('Caretaker')
-            }}><ActionLabel action="emergency"><Siren size={17}/>Send demo alert</ActionLabel></button>
-          </div>
-        </>}
-        {kind === 'prescriptions' && <PrescriptionInbox journey={journey}/>}
-        {kind === 'wearable' && <Wearables readings={journey.readings} busy={busy}
-          onSync={async reading => Boolean(await act({ action: 'sync', reading }))}
-          onDisconnect={async () => Boolean(await act({ action: 'disconnect' }))}/>}
-        {kind === 'about' && <>
-          <p>Try Saathi with the sample patient or create fictional profiles in Care setup. All roles share this browser.</p>
-          <ol>
-            <li>Answer the Hindi call. Follow the English captions or record a fictional message if local transcription is enabled.</li>
-            <li>If the usual doctor is away, decide whether to share the report, records and latest readings with Dr. Sen.</li>
-            <li>Open Clinician view to review the handoff, send a demo prescription or reply.</li>
-            <li>Return to the care journey to see the prescription and hear the callback after a reply.</li>
-          </ol>
-          <p>Calls, prescriptions and caretaker alerts are simulated. Use fictional data only.</p>
-          <button className="primary" onClick={close}>Got it</button>
-        </>}
-        {kind === 'reset' && <>
-          <p>This clears the call, activity log and scheduled check-in. Profiles, readings, prescriptions and caretaker messages stay saved. To start fresh, use Restore sample data in Care setup.</p>
-          <div className="action-row">
-            <button className="outline" disabled={busy} onClick={close}>Cancel</button>
-            <button className="primary" disabled={busy} onClick={() => act({ action: 'reset' })}><ActionLabel action="reset">Reset demo</ActionLabel></button>
-          </div>
-        </>}
-        {kind === 'scenario' && <>
-          <p>Saathi contacts {journey.doctor.name} first. Choose what happens when {journey.patient.name} calls.</p>
-          {[false, true].map(option => (
-            <button className="option" key={String(option)} aria-pressed={available === option}
-              onClick={() => { setAvailable(option); close() }}>
-              <span>
-                <strong>Doctor {option ? 'available' : 'away'}</strong>
-                {option ? 'The usual doctor can reply directly.' : 'The patient decides whether to involve Dr. Sen.'}
-              </span>
-              {available === option && <Check size={20}/>}
-            </button>
-          ))}
-        </>}
-        {error && <div className="error" role="alert">{error}</div>}
-      </div>
-    </dialog>
-  )
-}
+import { Shell } from './Shell'
+import type { DialogType, Screen } from './Shell'
+import { LanguageContext, useText } from './language'
+import { Modal } from './Dialogs'
+import { usePreferences } from './Preferences'
+import { Medicines } from './Medicines'
+import { Profile, HealthTimeline } from './Personal'
+import { CareToday, useToday, useClock, openTask } from './Today'
+import './shell.css'
+import './themes.css'
 
 function Log({ journey, back }: { journey: Journey, back: () => void }) {
+  const t = useText()
   return (
     <div className="log">
       <div className="between log-head">
-        <h1>Activity log</h1>
-        <button className="link" onClick={back}><ArrowLeft size={17}/> Care journey</button>
+        <h1>{t('Activity log', 'गतिविधि लॉग')}</h1>
+        <button className="link" onClick={back}><ArrowLeft size={17}/> {t('Care journey', 'मरीज़ की देखभाल')}</button>
       </div>
       <div className="layout">
         <section className="panel events">
-          <h2><ClipboardClock size={21}/> Journey events</h2>
-          {!journey.events.length && <p>Answer the call to begin the log.</p>}
+          <h2><ClipboardClock size={21}/> {t('Journey events', 'देखभाल की गतिविधियाँ')}</h2>
+          {!journey.events.length && <p>{t('Answer the call to begin the log.', 'लॉग शुरू करने के लिए कॉल उठाएँ।')}</p>}
           {journey.events.map(({ title, detail, at }) => (
             <article key={at + title}>
               <time dateTime={at}>{new Date(at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata' })} IST</time>
@@ -140,17 +49,17 @@ function Log({ journey, back }: { journey: Journey, back: () => void }) {
         <section className="panel trace">
           <h2><Workflow size={22}/> AWS Strands</h2>
           {journey.trace.length ? <>
-            <p>Local handoff prepared in <strong>{journey.handoffMs} ms</strong>. Each step runs on the server with fictional data.</p>
+            <p>{t('Local handoff prepared in ', 'रिपोर्ट तैयार हुई · ')}<strong>{journey.handoffMs} ms</strong>. {t('Each step runs on the server with fictional data.', 'हर चरण सर्वर पर काल्पनिक डेटा के साथ चलता है।')}</p>
             {journey.trace.map(step => (
               <div key={step.name} className="between">
                 <span><Check size={16}/> {step.name}</span>
                 <small>{step.durationMs < 1 ? '<1' : Math.round(step.durationMs)} ms</small>
               </div>
             ))}
-            <p>These steps organize the patient’s report and records. The clinician decides how to respond.</p>
+            <p>{t('These steps organize the patient’s report and records. The clinician decides how to respond.', 'इन चरणों में मरीज़ की रिपोर्ट और रिकॉर्ड व्यवस्थित होते हैं। जवाब डॉक्टर तय करते हैं।')}</p>
           </> : <p>{journey.consent === 'declined'
-            ? 'Sharing declined. No handoff has run and the covering specialist cannot access the records.'
-            : 'The local workflow runs once a clinician has permission to review the patient’s records.'}</p>}
+            ? t('Sharing declined. No handoff has run and the covering specialist cannot access the records.', 'साझा करने की अनुमति नहीं मिली। दूसरे डॉक्टर रिकॉर्ड नहीं देख सकते।')
+            : t('The local workflow runs once a clinician has permission to review the patient’s records.', 'डॉक्टर को रिकॉर्ड देखने की अनुमति मिलने के बाद प्रक्रिया शुरू होगी।')}</p>}
         </section>
       </div>
     </div>
@@ -158,6 +67,15 @@ function Log({ journey, back }: { journey: Journey, back: () => void }) {
 }
 
 function App() {
+  const settings = usePreferences()
+  return <LanguageContext.Provider value={settings.preferences.language}>
+    <Workspace settings={settings}/>
+  </LanguageContext.Provider>
+}
+
+function Workspace({ settings }: { settings: ReturnType<typeof usePreferences> }) {
+  const t = useText()
+  const now = useClock()
   const [{ journey, refreshKey }, setSession] = useState<{ journey?: Journey, refreshKey: number }>({ refreshKey: 0 })
   const [screen, setScreen] = useState<Screen>('Care journey')
   const [modal, setModal] = useState<DialogType>()
@@ -171,6 +89,7 @@ function App() {
   const revision = useRef(0)
   const [speech, setSpeech] = useState(false)
   const [seenPrescription, setSeenPrescription] = useState<string>()
+  const today = useToday(journey, now)
   const latestPrescription = journey?.prescriptions[0]
   const pending = useRef(false)
 
@@ -254,92 +173,87 @@ function App() {
 
   function open(kind: DialogType) {
     setError('')
-    if (kind === 'prescriptions') setSeenPrescription(latestPrescription?.id)
+    if (kind === 'prescriptions') {
+      setSeenPrescription(latestPrescription?.id)
+      today.mark(journey?.prescriptions.map(rx => rx.id) ?? [])
+    }
     setModal(kind)
   }
 
   const toJourney = () => navigate('Care journey')
+  const hour = (now.getUTCHours() + Math.floor((now.getUTCMinutes() + 330) / 60)) % 24
+  const greeting = hour < 5 ? t('Hello,', 'नमस्ते,') : hour < 12 ? t('Good morning,', 'सुप्रभात,')
+    : hour < 17 ? t('Good afternoon,', 'नमस्ते,') : t('Good evening,', 'शुभ संध्या,')
+  const date = now.toLocaleDateString(t('en-IN', 'hi-IN'), {
+    timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long',
+  })
   return <PendingAction.Provider value={changedScreen ? null : currentAction}>
-    <header className="site-header">
-      <div className="wrap">
-        <button className="brand" onClick={toJourney} aria-label="Saathi home">
-          <img src="/saathi.svg" alt="" />Saathi
-        </button>
-        <nav aria-label="Main navigation">
-          {screens.map(({ name, icon: Icon }) => (
-            <button key={name} onClick={() => { if (screen !== name) navigate(name) }}
-              aria-current={screen === name ? 'page' : undefined}>
-              <Icon size={18}/>{name}
-              {name === 'Caretaker' && journey?.notifications.some(n => !n.read) && <span className="notify" title="Unread updates"/>}
-              {name === 'Clinician view' && journey?.stage === 'review' && <span className="notify"/>}
-            </button>
-          ))}
-        </nav>
-        <div className="utilities">
-          <button className="icon" title="How it works" aria-label="How it works" disabled={!journey || busy} onClick={() => open('about')}>
-            <CircleHelp size={21}/>
-          </button>
-          <button className="outline reset setup-trigger" disabled={!journey || busy} onClick={() => open('setup')}>
-            <UserRoundPlus size={17}/>Care setup
-          </button>
-          <button className="icon reset-trigger" title="Reset demo" aria-label="Reset demo" disabled={!journey || busy} onClick={() => open('reset')}>
-            <RotateCcw size={19}/>
-          </button>
-        </div>
-      </div>
-    </header>
+    <Shell screen={screen} journey={journey} busy={busy} unread={today.unread} open={open} navigate={navigate}
+      toggleLanguage={() => settings.setPreferences({ ...settings.preferences, language: settings.preferences.language === 'hi' ? 'en' : 'hi' })}/>
     <main className="wrap">
       {backgroundAction && screen !== 'Care journey' && <div className="background-progress">
         <ActionProgress pending={backgroundAction}/>
       </div>}
       {error && !modal && <div className="error" role="alert">{error}
-        <button className="link" onClick={() => window.location.reload()}>Reload</button>
+        <button className="link" onClick={() => window.location.reload()}>{t('Reload', 'फिर से लोड करें')}</button>
       </div>}
       {!journey && !error && <div className="opening">
-        <Progress label="Opening your care journey…" hints={['Loading your latest check-in…']}/>
+        <Progress label={t('Opening your care journey…', 'आपका पेज खुल रहा है…')} hints={[t('Loading your latest check-in…', 'आपकी ताज़ा जानकारी लोड हो रही है…')]}/>
       </div>}
       {journey && screen === 'Care journey' && <>
-        <div className="between page-head">
-          <div className="title-row">
-            <h1>{journey.stage === 'complete' ? 'Follow-up scheduled' : journey.stage === 'replied' ? 'Doctor’s response' : 'Morning check-in'}</h1>
-            <span className="demo"><span/>Simulation</span>
-          </div>
+        <div className="between page-head day-head">
+          <h1 className="date-label">
+            <CalendarDays size={19}/>
+            {journey.stage === 'complete' ? t('Follow-up scheduled', 'फ़ॉलो-अप तय हुआ') :
+              journey.stage === 'replied' ? t('Doctor’s response', 'डॉक्टर का जवाब') : date}
+          </h1>
           <div className="action-row shortcuts">
             {journey.caretaker?.emergency && <button className="link danger" disabled={busy} onClick={() => open('emergency')}>
-              <Siren size={17}/>Alert caretaker</button>}
-            <button className="link" disabled={busy} onClick={() => open('prescriptions')}><FileText size={17}/>Prescriptions
+              <Siren size={17}/>{t('Alert caretaker', 'सहायक को सूचना दें')}</button>}
+            <button className="link" disabled={busy} onClick={() => open('prescriptions')}><FileText size={17}/>{t('Prescriptions', 'डॉक्टर के पर्चे')}
               {journey.prescriptions.length > 0 && <span className="rx-count">{journey.prescriptions.length}</span>}
             </button>
             {journey.stage === 'ready' && !inCall ?
               <button className="outline scenario" disabled={busy} onClick={() => open('scenario')}>
-                <SlidersHorizontal size={16}/><span>Scenario</span> Doctor {available ? 'available' : 'away'} <ChevronDown size={16}/>
+                <SlidersHorizontal size={16}/><span>{t('Scenario', 'स्थिति')}</span>
+                {available ? t('Doctor available', 'डॉक्टर उपलब्ध') : t('Doctor away', 'डॉक्टर अनुपलब्ध')} <ChevronDown size={16}/>
               </button> :
-              <button className="link" onClick={() => navigate('Activity log')}><ListChecks size={18}/>View log</button>}
+              <button className="link" onClick={() => navigate('Activity log')}><ListChecks size={18}/>{t('View log', 'लॉग देखें')}</button>}
           </div>
         </div>
         {latestPrescription && latestPrescription.journeyId === journey.id && latestPrescription.id !== seenPrescription &&
           <div className="rx-delivered" role="status">
             <FileText size={21}/>
-            <div><strong>Prescription received</strong><span>From {latestPrescription.doctor}</span></div>
-            <button className="link" aria-label="Prescription received · View inbox" disabled={busy} onClick={() => open('prescriptions')}>View inbox</button>
+            <div><strong>{t('Prescription received', 'पर्चा मिला')}</strong><span>{t('From ', 'डॉक्टर · ')}{latestPrescription.doctor}</span></div>
+            <button className="link" aria-label={t('Prescription received · View inbox', 'पर्चा मिला · इनबॉक्स देखें')} disabled={busy} onClick={() => open('prescriptions')}>{t('View inbox', 'इनबॉक्स देखें')}</button>
           </div>}
-        <div className="layout">
+        <div className="layout dashboard">
           <div className="column">
             {/* A newly mounted player must start from the stage returned by the pending write. */}
             {backgroundAction ? <section className="panel pending-call">
               <h2>{journey.patient.name}</h2>
               <ActionProgress pending={backgroundAction}/>
-            </section> : <Call key={journey.id + refreshKey} journey={journey} busy={busy} act={act} speech={speech}
+            </section> : <Call key={journey.id + refreshKey} journey={journey} busy={busy} act={act} speech={speech} greeting={greeting}
               available={available} toClinician={() => navigate('Clinician view')} onActive={setInCall}
               pausedByDialog={!!modal} showLog={() => navigate('Activity log')}/>}
             <Activity journey={journey} busy={busy} connect={() => open('wearable')}/>
           </div>
           <aside className="column">
-            <Timeline journey={journey} inCall={inCall} />
+            {(inCall || journey.stage !== 'ready' && journey.stage !== 'complete') && <Timeline journey={journey} inCall={inCall}/>}
+            <CareToday items={today.items} busy={busy} go={target => openTask(target, open, navigate)}/>
             <CareTeam journey={journey} busy={busy} manage={() => open('caretaker')} available={journey.stage === 'ready' ? available : journey.doctorAvailable} />
           </aside>
         </div>
       </>}
+      {journey && screen === 'Medicines' && <Medicines key={journey.id} journey={journey} act={act} busy={busy} now={now}
+        openInbox={() => open('prescriptions')}/>}
+      {journey && screen === 'Profile' && <Profile key={journey.id} journey={journey} act={act} busy={busy}
+        setup={() => open('setup')} sharing={() => open('caretaker')} preferences={() => open('preferences')}/>}
+      {journey && screen === 'Health' && <div className="health-page">
+        <h1>{t('My health', 'मेरी सेहत')}</h1>
+        <Activity journey={journey} busy={busy} connect={() => open('wearable')}/>
+        <HealthTimeline journey={journey}/>
+      </div>}
       {journey && screen === 'Clinician view' && <Clinician journey={journey} busy={busy} onJourney={toJourney}
         onPrescribe={async prescription => Boolean(await act({ action: 'prescribe', prescription }))}
         onReply={async reply => { await act({ action: 'reply', reply }) }}/>}
@@ -348,7 +262,7 @@ function App() {
       {journey && screen === 'Activity log' && <Log journey={journey} back={toJourney} />}
       {journey && <DemoNote/>}
     </main>
-    {modal && journey && <Modal key={modal} kind={modal} close={() => { setModal(undefined); setError('') }}
+    {modal && journey && <Modal key={modal} kind={modal} today={today} now={now} settings={settings} close={() => { setModal(undefined); setError('') }}
       open={open} journey={journey} busy={busy} act={act} inCall={inCall} error={error}
       navigate={navigate} available={available} setAvailable={setAvailable}/>}
   </PendingAction.Provider>

@@ -144,13 +144,13 @@ def test_caretaker_delivery_obeys_preferences_and_redacts_other_data(client):
 
 
 @pytest.mark.parametrize(("stage", "follow_up_hours", "status"), [
-    ("ready", None, "No care check-in has started."),
+    ("ready", None, "No care call has started."),
     ("consent", None, "A care decision is pending."),
     ("waiting", None, "A clinician response is pending."),
     ("review", None, "A clinician response is pending."),
     ("replied", None, "A callback is ready."),
     ("complete", 8, "Follow-up scheduled for 10 Dec 2026, 17:00 IST."),
-    ("complete", -1, "The latest care check-in is complete."),
+    ("complete", -1, "The latest care call is complete."),
 ])
 def test_daily_summary_keeps_care_status_when_no_wearable_is_connected(stage, follow_up_hours, status):
     now = datetime(2026, 12, 10, 3, 30, tzinfo=UTC)

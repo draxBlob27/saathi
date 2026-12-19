@@ -3,7 +3,7 @@ from time import perf_counter
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from server.care import (
     INDIA_TIME,
@@ -23,6 +23,19 @@ from server.care import (
 )
 from server.handoff import build_packet
 from server.metrics import Reading, demo_readings
+from server.wellbeing import (
+    MILESTONE_DETAILS,
+    CheckIn,
+    CheckInInput,
+    Dose,
+    DoseStatus,
+    EntryId,
+    HealthProfile,
+    Milestone,
+    Schedule,
+    ScheduleInput,
+    empty_health_profile,
+)
 
 
 Recipient = Literal["primary", "covering"]
@@ -67,6 +80,11 @@ class Journey(BaseModel):
     prescriptions: list[Prescription] = Field(default_factory=list)
     readings: list[Reading] = Field(default_factory=demo_readings)
     lastDailyOn: date | None = None
+    profile: HealthProfile = Field(default_factory=empty_health_profile)
+    checkIns: list[CheckIn] = Field(default_factory=list)
+    schedules: list[Schedule] = Field(default_factory=list)
+    doses: list[Dose] = Field(default_factory=list)
+    milestones: list[Milestone] = Field(default_factory=list)
 
     def add_event(self, title: str, detail: str, *, at: datetime | None = None) -> None:
         self.events.append(Event(title=title, detail=detail, at=at or datetime.now(UTC)))
@@ -83,6 +101,11 @@ class Journey(BaseModel):
             prescriptions=self.prescriptions,
             readings=self.readings,
             lastDailyOn=self.lastDailyOn,
+            profile=self.profile,
+            checkIns=self.checkIns,
+            schedules=self.schedules,
+            doses=self.doses,
+            milestones=self.milestones,
         )
 
 
@@ -94,7 +117,7 @@ class Action(BaseModel):
     action: Literal[
         "report", "grant", "decline", "return", "reply", "finish", "reset", "restore",
         "patient", "doctor", "caretaker", "daily", "emergency", "read", "prescribe", "sync",
-        "disconnect",
+        "disconnect", "profile", "checkin", "schedule", "stop", "dose",
     ]
     doctorAvailable: bool = False
     reply: ClinicianReply | None = None
@@ -106,6 +129,21 @@ class Action(BaseModel):
     caretaker: Caretaker | None = None
     prescription: PrescriptionInput | None = None
     reading: Reading | None = None
+    profile: HealthProfile | None = None
+    checkIn: CheckInInput | None = None
+    schedule: ScheduleInput | None = None
+    scheduleId: EntryId | None = None
+    dueAt: AwareDatetime | None = None
+    status: DoseStatus | None = None
+
+    @field_validator("dueAt", mode="before")
+    @classmethod
+    def parse_due_at(cls, value: object) -> datetime | None:
+        if value is None or isinstance(value, datetime):
+            return value
+        if isinstance(value, str) and "T" in value:
+            return datetime.fromisoformat(value)
+        raise ValueError("Enter an ISO timestamp with a time zone for the reminder.")
 
 
 class TransitionError(Exception):
@@ -165,6 +203,7 @@ def apply_action(
     if action.action in {"patient", "doctor"} and journey.stage != "ready":
         raise TransitionError("Start a new call before changing the patient or usual doctor.")
 
+    now = datetime.now(UTC)
     match action.action:
         case "patient":
             if action.patient is None:
@@ -212,6 +251,67 @@ def apply_action(
             journey.readings = readings[:READINGS_LIMIT]
         case "disconnect":
             journey.readings = []
+        case "profile":
+            if action.profile is None:
+                raise InvalidCareActionError("Enter the health profile details.")
+            journey.profile = action.profile
+        case "checkin":
+            if action.checkIn is None:
+                raise InvalidCareActionError("Answer the daily check-in questions.")
+            day = now.astimezone(INDIA_TIME).date()
+            existing = next((entry for entry in journey.checkIns if entry.day == day), None)
+            entry = CheckIn(**action.checkIn.model_dump(), day=day, at=now)
+            if existing is not None:
+                entry.id = existing.id
+            journey.checkIns = [entry, *(item for item in journey.checkIns if item.day != day)]
+        case "schedule":
+            schedule = action.schedule
+            if schedule is None:
+                raise InvalidCareActionError("Choose a prescription and enter the reminder dates and times.")
+            if not any(item.id == schedule.prescriptionId for item in journey.prescriptions):
+                raise InvalidCareActionError("Choose a prescription for this patient.")
+            local = now.astimezone(INDIA_TIME)
+            today = local.date().isoformat()
+            if schedule.startDate < today:
+                raise InvalidCareActionError("Use today or a future date for the start of reminders in India.")
+            if schedule.endDate == today and schedule.times[-1] < local.strftime("%H:%M"):
+                raise InvalidCareActionError("Choose at least one reminder time from the current minute onward.")
+            if any(item.prescriptionId == schedule.prescriptionId and item.stoppedAt is None
+                   and item.endDate >= today for item in journey.schedules):
+                raise TransitionError("This prescription already has a reminder schedule.")
+            journey.schedules.insert(0, Schedule(**schedule.model_dump(), createdAt=now))
+        case "stop":
+            schedule = next((item for item in journey.schedules if item.id == action.scheduleId), None)
+            if schedule is None:
+                raise InvalidCareActionError("Choose a reminder schedule for this patient.")
+            if schedule.stoppedAt is not None:
+                return journey, packet
+            schedule.stoppedAt = now
+        case "dose":
+            schedule = next((item for item in journey.schedules if item.id == action.scheduleId), None)
+            due_at = action.dueAt
+            if schedule is None or due_at is None or action.status is None:
+                raise InvalidCareActionError("Choose a scheduled reminder and a response.")
+            if due_at > now or not schedule.includes(due_at):
+                raise InvalidCareActionError("Choose a reminder occurrence that is due for this schedule.")
+            if schedule.stoppedAt is not None:
+                raise TransitionError("This reminder schedule has stopped.")
+            prescription_schedules = {
+                item.id for item in journey.schedules if item.prescriptionId == schedule.prescriptionId
+            }
+            if any(item.scheduleId in prescription_schedules and item.dueAt == due_at
+                   and item.status in {"taken", "skipped"} for item in journey.doses):
+                raise TransitionError("This dose already has a recorded response.")
+            existing = next((item for item in journey.doses
+                             if item.scheduleId == schedule.id and item.dueAt == due_at), None)
+            if (existing is not None and action.status == "snoozed" and existing.snoozedUntil is not None
+                    and existing.snoozedUntil > now):
+                return journey, packet
+            entry = Dose(
+                scheduleId=schedule.id, dueAt=due_at.astimezone(UTC), status=action.status, at=now,
+                snoozedUntil=now + timedelta(minutes=10) if action.status == "snoozed" else None,
+            )
+            journey.doses = [entry, *(item for item in journey.doses if item is not existing)]
         case "report":
             if journey.stage != "ready":
                 raise TransitionError("A report is already open for this journey.")
@@ -313,6 +413,9 @@ def apply_action(
                     "Saathi relayed the clinician’s response and scheduled a check-in "
                     "for tomorrow at 5:00 PM IST.",
                 )
+
+    if detail := MILESTONE_DETAILS.get(action.action):
+        journey.milestones.append(Milestone(journeyId=journey.id, kind=action.action, at=now, detail=detail))
 
     journey.version += 1
     return journey, packet

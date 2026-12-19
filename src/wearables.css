@@ -5,7 +5,7 @@
   align-items: stretch;
   gap: 12px;
   outline: none;
-  font-size: 14px;
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 .wear > button { align-self: flex-start }
@@ -15,7 +15,7 @@
   align-items: center;
 }
 .wear h3 svg, .wear-note svg, .wear-success { color: var(--teal) }
-dialog .wear p { margin: 0; font-size: 14px; line-height: 1.5; color: #51655e }
+dialog .wear p { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--muted) }
 .wear .action-row { justify-content: flex-end; margin-top: 6px }
 .wear .wear-source {
   display: grid;
@@ -24,15 +24,15 @@ dialog .wear p { margin: 0; font-size: 14px; line-height: 1.5; color: #51655e }
   text-align: left;
   gap: 13px;
   padding: 14px 16px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
-  color: #51655e;
-  font-size: 13px;
+  color: var(--muted);
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
-.wear-source:hover { background: #f5faf7; border-color: #87b9aa }
-.wear-source strong { display: block; font-size: 16px; color: var(--ink); margin-bottom: 2px }
+.wear .wear-source:hover { background: var(--soft); border-color: var(--teal) }
+.wear-source strong { display: block; font-size: 1rem; color: var(--ink); margin-bottom: 2px }
 .wear-icon {
   display: grid;
   place-items: center;
@@ -44,20 +44,24 @@ dialog .wear p { margin: 0; font-size: 14px; line-height: 1.5; color: #51655e }
 }
 .wear-icon.bluetooth { background: #eaf2ff; color: #3266a0 }
 .wear-icon.simulated { background: #fbefd8; color: #955418 }
-.wear-summary, .wear-example { background: #f2f6f3; border-radius: 14px; padding: 16px }
+.wear-summary, .wear-example { background: var(--soft); border-radius: 14px; padding: 16px }
 .wear-example { display: grid; gap: 6px }
 .wear-example b { font-weight: 620; color: var(--ink) }
 .wear-example a { width: fit-content; text-decoration: none }
-.wear-summary time { display: block; font-size: 13px; color: #51655e; margin-top: 3px }
+.wear-summary time { display: block; font-size: 0.8125rem; color: var(--muted); margin-top: 3px }
 .wear-summary dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); gap: 12px; margin: 14px 0 0 }
-.wear-summary dt { color: #51655e; font-size: 13px }
-.wear-summary dd { margin: 2px 0 0; font-size: 17px; font-weight: 680 }
+.wear-summary dt { color: var(--muted); font-size: 0.8125rem }
+.wear-summary dd { margin: 2px 0 0; font-size: 1.0625rem; font-weight: 680 }
 .wear-note { align-items: flex-start }
-.wear-note svg { margin-top: 1px }
+.wear-note svg { margin-top: 1px; flex: none }
 .wear-error, .wear-warning { padding: 12px; border-radius: 12px }
 .wear-error { background: #fff0e9; color: #882808 }
 .wear-warning { background: #fff4dd; color: #784609 }
 .wear-success { font-weight: 650 }
+html[data-theme=dark] .wear-icon.bluetooth { background: #263747; color: #9bc9f2 }
+html[data-theme=dark] .wear-icon.simulated { background: #433321; color: #f2c18c }
+html[data-theme=dark] .wear-error { background: #452c26; color: #ffc3ac }
+html[data-theme=dark] .wear-warning { background: #433321; color: #f2c18c }
 @media (max-width: 490px) {
   .wear .wear-source { gap: 10px; padding: 12px }
   .wear-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)) }

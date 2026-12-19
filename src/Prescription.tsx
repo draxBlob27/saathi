@@ -3,23 +3,26 @@ import type { FormEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight, CircleCheck, FileText, Plus, Printer, X } from 'lucide-react'
 import type { Journey, Prescription, PrescriptionInput } from './api'
+import { useText } from './language'
 import { ActionLabel } from './Progress'
 import './prescription.css'
 
-const issuedDate = new Intl.DateTimeFormat('en-IN', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Kolkata',
-})
-
 const fields = [
-  { name: 'medicine', label: 'Medicine' },
-  { name: 'dosage', label: 'Dosage' },
-  { name: 'frequency', label: 'Frequency' },
-  { name: 'duration', label: 'Duration' },
+  { name: 'medicine', en: 'Medicine', hi: 'दवा' },
+  { name: 'dosage', en: 'Dosage', hi: 'खुराक' },
+  { name: 'frequency', en: 'Frequency', hi: 'कितनी बार लें' },
+  { name: 'duration', en: 'Duration', hi: 'कितने दिन लें' },
 ] as const
 
-const formatIssued = (value: string) => `${issuedDate.format(new Date(value))} IST`
+function useIssuedDate() {
+  const t = useText()
+  const formatter = new Intl.DateTimeFormat(t('en-IN', 'hi-IN'), {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Kolkata',
+  })
+  return (value: string) => `${formatter.format(new Date(value))} ${t('IST', 'भारतीय समय')}`
+}
 
 type PrescriptionsProps = { journey: Journey }
 
@@ -31,13 +34,15 @@ type WritePrescriptionProps = {
 }
 
 export function PrescriptionInbox({ journey }: PrescriptionsProps) {
+  const t = useText()
   if (journey.prescriptions.length === 0) {
-    return <p className="prescription-inbox-empty">Prescriptions from your care team will appear here.</p>
+    return <p className="prescription-inbox-empty">{t('Prescriptions from your care team will appear here.', 'आपकी देखभाल टीम के भेजे पर्चे यहाँ दिखेंगे।')}</p>
   }
   return <PrescriptionList patient={journey.patient} prescriptions={journey.prescriptions} />
 }
 
 export function ClinicianPrescriptions({ journey }: PrescriptionsProps) {
+  const t = useText()
   const heading = useId()
   const prescriptions = journey.prescriptions.filter((item) => item.journeyId === journey.id)
   if (prescriptions.length === 0) return null
@@ -46,7 +51,7 @@ export function ClinicianPrescriptions({ journey }: PrescriptionsProps) {
     <section className="clinician-card clinician-card-pad prescription-panel" aria-labelledby={heading}>
       <header className="prescription-panel-head">
         <span className="prescription-icon"><FileText size={21} aria-hidden="true" /></span>
-        <h2 id={heading}>Sent prescriptions</h2>
+        <h2 id={heading}>{t('Sent prescriptions', 'भेजे गए पर्चे')}</h2>
       </header>
       <PrescriptionList patient={journey.patient} prescriptions={prescriptions} />
     </section>
@@ -54,6 +59,7 @@ export function ClinicianPrescriptions({ journey }: PrescriptionsProps) {
 }
 
 export function WritePrescription({ patient, clinician, busy, onPrescribe }: WritePrescriptionProps) {
+  const t = useText()
   const [writing, setWriting] = useState(false)
   const [sent, setSent] = useState(false)
 
@@ -63,9 +69,9 @@ export function WritePrescription({ patient, clinician, busy, onPrescribe }: Wri
         setSent(false)
         setWriting(true)
       }}>
-        <Plus size={17} aria-hidden="true" /> Write prescription
+        <Plus size={17} aria-hidden="true" /> {t('Write prescription', 'दवा का पर्चा लिखें')}
       </button>
-      {sent && <p className="prescription-status" role="status"><CircleCheck size={16} aria-hidden="true" /> Prescription sent.</p>}
+      {sent && <p className="prescription-status" role="status"><CircleCheck size={16} aria-hidden="true" /> {t('Prescription sent.', 'पर्चा भेज दिया गया।')}</p>}
 
       {writing && (
         <PrescriptionForm patient={patient} clinician={clinician} busy={busy} onPrescribe={onPrescribe}
@@ -76,12 +82,14 @@ export function WritePrescription({ patient, clinician, busy, onPrescribe }: Wri
 }
 
 function PrescriptionList({ patient, prescriptions }: { patient: Journey['patient'], prescriptions: Prescription[] }) {
+  const t = useText()
+  const formatIssued = useIssuedDate()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = prescriptions.find((item) => item.id === selectedId)
 
   return (
     <>
-      <ul className="prescription-list" aria-label="Issued prescriptions">
+      <ul className="prescription-list" aria-label={t('Issued prescriptions', 'जारी किए गए पर्चे')}>
         {prescriptions.map((item) => (
           <li key={item.id}>
             <button type="button" className="prescription-list-button" aria-haspopup="dialog" onClick={() => setSelectedId(item.id)}>
@@ -90,7 +98,7 @@ function PrescriptionList({ patient, prescriptions }: { patient: Journey['patien
                 <strong>{item.medicine}</strong>
                 <small>{item.doctor} · <time dateTime={item.at}>{formatIssued(item.at)}</time></small>
               </span>
-              <span className="prescription-list-link">View <ArrowRight size={16} aria-hidden="true" /></span>
+              <span className="prescription-list-link">{t('View', 'देखें')} <ArrowRight size={16} aria-hidden="true" /></span>
             </button>
           </li>
         ))}
@@ -108,6 +116,7 @@ function PrescriptionDialog({ title, note, onClose, locked = false, printable = 
   printable?: boolean
   children: ReactNode
 }) {
+  const t = useText()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -133,7 +142,7 @@ function PrescriptionDialog({ title, note, onClose, locked = false, printable = 
           <h2 id={titleId}>{title}</h2>
           {note && <p id={descriptionId}>{note}</p>}
         </div>
-        <button type="button" className="prescription-close" aria-label="Close prescription" disabled={locked} onClick={onClose}>
+        <button type="button" className="prescription-close" aria-label={t('Close prescription', 'पर्चा बंद करें')} disabled={locked} onClick={onClose}>
           <X size={20} aria-hidden="true" />
         </button>
       </header>
@@ -147,9 +156,10 @@ function PrescriptionForm({ patient, clinician, busy, onPrescribe, onClose, onSe
   onClose: () => void
   onSent: () => void
 }) {
+  const t = useText()
   const inFlight = useRef(false)
   const [sending, setSending] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<'incomplete' | 'send' | null>(null)
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -165,18 +175,18 @@ function PrescriptionForm({ patient, clinician, busy, onPrescribe, onClose, onSe
     }
 
     if (fields.some(({ name }) => !input[name])) {
-      setError('Enter the medicine, dosage, frequency and duration.')
+      setError('incomplete')
       return
     }
 
     inFlight.current = true
     setSending(true)
-    setError('')
+    setError(null)
     try {
       if (await onPrescribe(input)) onSent()
-      else setError('Couldn’t send the prescription. Review the form and try again.')
+      else setError('send')
     } catch {
-      setError('Couldn’t send the prescription. Review the form and try again.')
+      setError('send')
     } finally {
       inFlight.current = false
       setSending(false)
@@ -184,23 +194,25 @@ function PrescriptionForm({ patient, clinician, busy, onPrescribe, onClose, onSe
   }
 
   return (
-    <PrescriptionDialog title="Write a prescription" note={`${clinician} · For ${patient}`} onClose={onClose} locked={sending}>
+    <PrescriptionDialog title={t('Write a prescription', 'दवा का पर्चा लिखें')} note={t(`${clinician} · For ${patient}`, `${clinician} · ${patient} के लिए`)} onClose={onClose} locked={sending}>
       <form className="prescription-content" onSubmit={(event) => void send(event)}>
-        <p className="prescription-demo">Fictional demo only</p>
-        <fieldset className="prescription-form-fields" aria-label="Prescription details" disabled={busy || sending}>
-          {fields.map(({ name, label }) => (
-            <label key={name}>{label}<input name={name} type="text" maxLength={100} required /></label>
+        <p className="prescription-demo">{t('Fictional demo only', 'केवल काल्पनिक डेमो')}</p>
+        <fieldset className="prescription-form-fields" aria-label={t('Prescription details', 'पर्चे का विवरण')} disabled={busy || sending}>
+          {fields.map(({ name, en, hi }) => (
+            <label key={name}>{t(en, hi)}<input name={name} type="text" maxLength={100} required /></label>
           ))}
           <label className="prescription-note-field">
-            Additional instructions (optional)
+            {t('Additional instructions (optional)', 'अतिरिक्त निर्देश (ज़रूरी नहीं)')}
             <textarea name="instructions" maxLength={500} rows={3} />
           </label>
         </fieldset>
-        {error && <p className="prescription-error" role="alert">{error}</p>}
+        {error && <p className="prescription-error" role="alert">{error === 'incomplete'
+          ? t('Enter the medicine, dosage, frequency and duration.', 'दवा, खुराक, कितनी बार और कितने दिन लेनी है, भरें।')
+          : t('Couldn’t send the prescription. Review the form and try again.', 'पर्चा नहीं भेजा जा सका। फ़ॉर्म देखकर फिर कोशिश करें।')}</p>}
         <div className="action-row prescription-footer">
-          <button type="button" className="outline" disabled={sending} onClick={onClose}>Cancel</button>
+          <button type="button" className="outline" disabled={sending} onClick={onClose}>{t('Cancel', 'रद्द करें')}</button>
           <button type="submit" className="primary" disabled={busy || sending}>
-            <ActionLabel action="prescribe">Send prescription <ArrowRight size={17} aria-hidden="true" /></ActionLabel>
+            <ActionLabel action="prescribe">{t('Send prescription', 'पर्चा भेजें')} <ArrowRight size={17} aria-hidden="true" /></ActionLabel>
           </button>
         </div>
       </form>
@@ -213,29 +225,31 @@ function PrescriptionViewer({ patient, item, onClose }: {
   item: Prescription
   onClose: () => void
 }) {
+  const t = useText()
+  const formatIssued = useIssuedDate()
   return (
-    <PrescriptionDialog title="Prescription" printable onClose={onClose}>
+    <PrescriptionDialog title={t('Prescription', 'दवा का पर्चा')} printable onClose={onClose}>
       <div className="prescription-content">
-        <article className="prescription-sheet" aria-label="Issued prescription document">
+        <article className="prescription-sheet" aria-label={t('Issued prescription document', 'जारी किया गया दवा का पर्चा')}>
           <header className="prescription-sheet-head">
             <div>
-              <div className="prescription-sheet-brand">Saathi</div>
-              <h3 className="prescription-print-title">Prescription</h3>
+              <div className="prescription-sheet-brand">{t('Saathi', 'साथी')}</div>
+              <h3 className="prescription-print-title">{t('Prescription', 'दवा का पर्चा')}</h3>
             </div>
-            <p className="prescription-demo">Fictional demo only</p>
+            <p className="prescription-demo">{t('Fictional demo only', 'केवल काल्पनिक डेमो')}</p>
           </header>
           <dl className="prescription-details">
-            <div><dt>Patient</dt><dd>{patient.name}</dd></div>
-            <div><dt>Prescribed by</dt><dd>{item.doctor}</dd></div>
-            <div><dt>Issued</dt><dd><time dateTime={item.at}>{formatIssued(item.at)}</time></dd></div>
+            <div><dt>{t('Patient', 'मरीज़')}</dt><dd>{patient.name}</dd></div>
+            <div><dt>{t('Prescribed by', 'पर्चा लिखने वाले डॉक्टर')}</dt><dd>{item.doctor}</dd></div>
+            <div><dt>{t('Issued', 'जारी करने का समय')}</dt><dd><time dateTime={item.at}>{formatIssued(item.at)}</time></dd></div>
           </dl>
-          <section className="prescription-directions" aria-label="Medicine and directions">
+          <section className="prescription-directions" aria-label={t('Medicine and directions', 'दवा और निर्देश')}>
             <dl className="prescription-details">
-              {fields.map(({ name, label }) => <div key={name}><dt>{label}</dt><dd>{item[name]}</dd></div>)}
+              {fields.map(({ name, en, hi }) => <div key={name}><dt>{t(en, hi)}</dt><dd>{item[name]}</dd></div>)}
             </dl>
             {item.instructions && (
               <>
-                <h4>Additional instructions</h4>
+                <h4>{t('Additional instructions', 'अतिरिक्त निर्देश')}</h4>
                 <p>{item.instructions}</p>
               </>
             )}
@@ -243,7 +257,7 @@ function PrescriptionViewer({ patient, item, onClose }: {
         </article>
         <div className="action-row prescription-footer">
           <button type="button" className="primary" onClick={() => window.print()}>
-            <Printer size={17} aria-hidden="true" /> Print or save PDF
+            <Printer size={17} aria-hidden="true" /> {t('Print or save PDF', 'प्रिंट करें या PDF सहेजें')}
           </button>
         </div>
       </div>

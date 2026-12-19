@@ -2,6 +2,10 @@
 .heartRate { --accent: #b4493b; --tint: #ffefea }
 .spo2 { --accent: #27669c; --tint: #eaf4fd }
 .sleepHours { --accent: #67529b; --tint: #f2eefe }
+html[data-theme=dark] .steps { --accent: #76d8bf; --tint: #203831 }
+html[data-theme=dark] .heartRate { --accent: #f5a89d; --tint: #422e2d }
+html[data-theme=dark] .spo2 { --accent: #9bc9f2; --tint: #263747 }
+html[data-theme=dark] .sleepHours { --accent: #cbb7f3; --tint: #352e47 }
 .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 17px 0 12px }
 .metric-grid > * {
   display: block; position: relative; text-align: left; overflow: hidden;
@@ -15,46 +19,47 @@
 }
 .metric-grid button:hover { transform: translateY(-2px); box-shadow: 0 3px 9px #16362912 }
 .metric-grid button[aria-pressed=true] { box-shadow: inset 0 0 0 1.5px currentColor }
-.metric-label { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 650; letter-spacing: -.015em }
-.metric-value { width: max-content; max-width: 100%; display: block; margin-top: 8px; font-size: 30px; color: var(--ink); line-height: 1.1; font-weight: 660; letter-spacing: -.05em }
-.metric-value small { font-weight: 520; font-size: 14px; margin-left: 4px; letter-spacing: 0 }
+.metric-label { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; font-size: 0.84375rem; font-weight: 650; letter-spacing: -.015em }
+.metric-label svg { flex: none }
+.metric-value { width: max-content; max-width: 100%; display: block; margin-top: 8px; font-size: 1.875rem; color: var(--ink); line-height: 1.1; font-weight: 660; letter-spacing: -.05em }
+.metric-value small { font-weight: 520; font-size: 0.875rem; margin-left: 4px; letter-spacing: 0 }
 .spark { justify-self: end; width: min(100%, 62px); height: 28px; pointer-events: none }
 .spark svg { display: block; width: 100%; height: 100% }
-.vitals-source { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; color: var(--muted); font-size: 12.5px; font-weight: 500 }
+.vitals-source { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; color: var(--muted); font-size: 0.78125rem; font-weight: 500 }
 .vitals-source svg { margin-right: 2px }
-.empty-metrics { font-size: 14px; margin-top: 14px }
+.empty-metrics { font-size: 0.875rem; margin-top: 14px }
 .compact .metric-grid { gap: 8px }
 .compact .metric-grid > * { padding: 12px }
-.compact .metric-value { font-size: 22px }
-.compact .metric-label { font-size: 12px; gap: 5px }
+.compact .metric-value { font-size: 1.375rem }
+.compact .metric-label { font-size: 0.75rem; gap: 5px }
 
 .trend-head { margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--line) }
-.trend-head h3 { font-size: 17px }
-.range { display: flex; padding: 3px; background: #f0f3f0; border-radius: 24px; font-size: 13px; color: var(--muted); font-weight: 600 }
+.trend-head h3 { font-size: 1.0625rem }
+.range { display: flex; padding: 3px; background: var(--soft); border-radius: 24px; font-size: 0.8125rem; color: var(--muted); font-weight: 600 }
 .range button { min-height: 30px; padding: 0 12px; border-radius: 20px }
 .range button:hover { color: var(--teal) }
-.range button[aria-pressed=true] { background: white; box-shadow: 0 1px 4px #183c3222; color: var(--ink) }
+.range button[aria-pressed=true] { background: var(--surface); box-shadow: 0 1px 4px #183c3222; color: var(--ink) }
 .chart-row { display: grid; grid-template-columns: minmax(135px, 25%) 1fr; align-items: center; margin: 14px 20px 20px 0 }
-.measure { font-size: 14px; color: var(--muted) }
+.measure { font-size: 0.875rem; color: var(--muted) }
 .measure > span:first-child { font-weight: 550 }
-.measure > span:last-child { font-size: 12px }
-.measure strong { color: var(--ink); font-size: 36px; font-weight: 650; letter-spacing: -.045em; margin-right: 3px }
+.measure > span:last-child { font-size: 0.75rem }
+.measure strong { color: var(--ink); font-size: 2.25rem; font-weight: 650; letter-spacing: -.045em; margin-right: 3px }
 .chart { position: relative; height: 110px; margin-left: 58px; color: var(--accent) }
 .chart svg { width: 100%; height: 85px; overflow: visible }
-.axis { white-space: nowrap; position: absolute; inset: 3px calc(100% + 13px) 26px auto; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; justify-content: space-between; text-align: right }
+.axis { white-space: nowrap; position: absolute; inset: 3px calc(100% + 13px) 26px auto; font-size: 0.75rem; color: var(--muted); display: flex; flex-direction: column; justify-content: space-between; text-align: right }
 .chart-day {
-  position: absolute; top: 0; transform: translateX(-50%); height: 100%; align-items: flex-end; white-space: nowrap;
-  font-size: 12px; color: var(--muted);
+  position: absolute; top: 0; transform: translateX(-50%); height: 100%; max-width: 84px; align-items: flex-end; white-space: nowrap;
+  font-size: 0.75rem; color: var(--muted);
 }
 .chart-day:last-child { font-weight: 700; color: var(--ink) }
 .chart-day:disabled { opacity: 1; cursor: default }
-.point { position: absolute; transform: translateY(-50%); border-radius: 50%; width: 10px; height: 10px; background: var(--accent); border: 2px solid white }
+.point { position: absolute; transform: translateY(-50%); border-radius: 50%; width: 10px; height: 10px; background: var(--accent); border: 2px solid var(--surface) }
 .chart-day:last-child .point, .chart-day:is(:hover, :focus) .point {
   width: 12px; height: 12px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 .tooltip {
-  position: absolute; transform: translateX(-50%); left: 50%; bottom: 18px; font-size: 12px; font-weight: 550;
-  border-radius: 7px; padding: 7px 10px; background: var(--ink); color: #fff; white-space: nowrap;
+  position: absolute; transform: translateX(-50%); left: 50%; bottom: 18px; font-size: 0.75rem; font-weight: 550;
+  border-radius: 7px; padding: 7px 10px; background: var(--ink); color: var(--surface); white-space: nowrap;
 }
 .chart-day:has(.tooltip) { z-index: 1 }
 .chart-day:nth-last-child(-n+3) .tooltip { transform: translateX(-85%) }
@@ -62,34 +67,34 @@
 @media (max-width: 1180px) {
   .metric-grid { gap: 8px }
   .metric-grid > * { padding: 14px 11px }
-  .metric-label { font-size: 12.5px; gap: 5px }
-  .metric-value { font-size: 25px }
+  .metric-label { font-size: 0.78125rem; gap: 5px }
+  .metric-value { font-size: 1.5625rem }
   .spark { width: min(100%, 49px); height: 24px }
 }
 @media (max-width: 1015px) and (min-width: 916px), (max-width: 680px) {
-  .metric-value { font-size: 22px }
+  .metric-value { font-size: 1.375rem }
 }
 @media (max-width: 620px) {
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .metric-grid > * { padding: 12px 13px }
-  .metric-label { font-size: 13px; gap: 7px }
-  .metric-value { margin-top: 6px; font-size: 25px }
+  .metric-label { font-size: 0.8125rem; gap: 7px }
+  .metric-value { margin-top: 6px; font-size: 1.5625rem }
   .spark { width: min(100%, 58px); height: 24px }
-  .vitals-source { font-size: 12px }
-  .trend-head h3 { font-size: 16px }
-  .range { font-size: 12px; flex-shrink: 0 }
+  .vitals-source { font-size: 0.75rem }
+  .trend-head h3 { font-size: 1rem }
+  .range { font-size: 0.75rem; flex-shrink: 0 }
   .range button { padding-inline: 10px }
   .chart-row { grid-template-columns: 1fr; gap: 14px; margin: 11px 0 18px }
-  .measure { display: flex; gap: 7px; flex-wrap: wrap; align-items: baseline; font-size: 13px }
-  .measure strong { font-size: 25px }
+  .measure { display: flex; gap: 7px; flex-wrap: wrap; align-items: baseline; font-size: 0.8125rem }
+  .measure strong { font-size: 1.5625rem }
   .measure > span:last-child { margin-left: auto }
   .chart { margin-inline: 48px 15px }
-  .chart-day { font-size: 11px }
+  .chart-day { font-size: 0.6875rem }
 }
 @media (max-width: 365px) {
   .chart-day .minor-tick { display: none }
   .metric-grid > * { padding: 11px 10px }
-  .metric-label { gap: 4px; font-size: 12px }
-  .metric-value { font-size: 24px }
+  .metric-label { gap: 4px; font-size: 0.75rem }
+  .metric-value { font-size: 1.5rem }
   .measure > span:last-child { margin-left: 0 }
 }

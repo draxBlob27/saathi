@@ -5,7 +5,7 @@
   gap: 16px;
   border-radius: 16px;
   padding: 21px 24px;
-  background: #eff7f1;
+  background: var(--soft, #eff7f1);
   color: var(--ink);
 }
 
@@ -16,7 +16,7 @@
 }
 
 .voice-input-heading h3 {
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 
 .voice-input-icon {
@@ -26,13 +26,13 @@
   height: 36px;
   flex: none;
   border-radius: 50%;
-  color: white;
+  color: var(--surface, white);
   background: var(--teal);
 }
 
 .voice-input > :is(p, label) {
-  color: #405e55;
-  font-size: 16px;
+  color: var(--ink);
+  font-size: 1rem;
   line-height: 1.55;
 }
 
@@ -41,11 +41,11 @@
   width: 100%;
   resize: vertical;
   padding: 12px 14px;
-  border: 1px solid #aec6bb;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface, white);
   color: var(--ink);
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -68,7 +68,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 12px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .voice-input-recording p {
@@ -96,7 +96,7 @@
   border: 0;
   border-radius: 6px;
   overflow: hidden;
-  background: #d1e5dc;
+  background: var(--line);
 }
 .recording-time::-webkit-progress-bar { background: transparent }
 .recording-time::-webkit-progress-value { background: var(--teal) }
@@ -114,5 +114,8 @@
   .voice-input {
     padding: 16px;
   }
-  .voice-input-heading h3 { font-size: 18px }
+  .voice-input-heading h3 { font-size: 1.125rem }
 }
+
+:root[data-theme="dark"] .voice-input .voice-input-error { color: #ffbfad }
+.voice-input-heading h3:lang(hi) { line-height: 1.5; letter-spacing: normal }

@@ -1,24 +1,40 @@
 import { useId, useState } from 'react'
 import { Droplets, Footprints, HeartPulse, Moon, Watch } from 'lucide-react'
 import type { Reading } from './api'
+import { useText } from './language'
 import './vitals.css'
 
 export const metrics = [
-  { field: 'steps', title: 'Steps', unit: 'steps', icon: Footprints, minSpan: 100 },
-  { field: 'heartRate', title: 'Heart rate', unit: 'bpm', icon: HeartPulse, minSpan: 30 },
-  { field: 'spo2', title: 'Blood oxygen', unit: '%', icon: Droplets, minSpan: 10 },
-  { field: 'sleepHours', title: 'Sleep', unit: 'h', icon: Moon, minSpan: 5 },
+  { field: 'steps', title: 'Steps', titleHi: 'कदम', unit: 'steps', unitHi: 'कदम', icon: Footprints, minSpan: 100 },
+  { field: 'heartRate', title: 'Heart rate', titleHi: 'हृदय गति', unit: 'bpm', unitHi: 'bpm', icon: HeartPulse, minSpan: 30 },
+  { field: 'spo2', title: 'Blood oxygen', titleHi: 'रक्त में ऑक्सीजन', unit: '%', unitHi: '%', icon: Droplets, minSpan: 10 },
+  { field: 'sleepHours', title: 'Sleep', titleHi: 'नींद', unit: 'h', unitHi: 'घंटे', icon: Moon, minSpan: 5 },
 ] as const
 
 type Metric = typeof metrics[number]
 const zone = { timeZone: 'Asia/Kolkata' }
 export const timeIST = new Intl.DateTimeFormat('en-IN', { ...zone, dateStyle: 'medium', timeStyle: 'short' })
+const hindiTimeIST = new Intl.DateTimeFormat('hi-IN', { ...zone, dateStyle: 'medium', timeStyle: 'short' })
 const calendarDay = new Intl.DateTimeFormat('en-CA', zone)
-const weekday = new Intl.DateTimeFormat('en-IN', { ...zone, weekday: 'short' })
-const dateLabel = new Intl.DateTimeFormat('en-IN', { ...zone, day: 'numeric', month: 'short' })
-const source = { simulated: 'Simulated watch', bluetooth: 'Bluetooth monitor', csv: 'CSV export' }
+const chartDates = {
+  en: {
+    weekday: new Intl.DateTimeFormat('en-IN', { ...zone, weekday: 'short' }),
+    date: new Intl.DateTimeFormat('en-IN', { ...zone, day: 'numeric', month: 'short' }),
+    today: 'Today',
+  },
+  hi: {
+    weekday: new Intl.DateTimeFormat('hi-IN', { ...zone, weekday: 'short' }),
+    date: new Intl.DateTimeFormat('hi-IN', { ...zone, day: 'numeric', month: 'short' }),
+    today: 'आज',
+  },
+}
+const sources: Record<Reading['source'], readonly [string, string]> = {
+  simulated: ['Simulated watch', 'डेमो घड़ी'],
+  bluetooth: ['Bluetooth monitor', 'ब्लूटूथ मॉनिटर'],
+  csv: ['CSV export', 'CSV फ़ाइल'],
+}
 
-export function dailyValues(readings: Reading[], metric: Metric, days: number) {
+export function dailyValues(readings: Reading[], metric: Metric, days: number, language: keyof typeof chartDates = 'en') {
   // Readings arrive newest first. Keep the last measurement of each day in India.
   const values = new Map<string, number>()
   for (const reading of readings) {
@@ -27,12 +43,13 @@ export function dailyValues(readings: Reading[], metric: Metric, days: number) {
     if (value !== null && !values.has(day)) values.set(day, value)
   }
   const now = Date.now()
+  const labels = chartDates[language]
   return Array.from({ length: days }, (_, i) => {
     const date = now - (days - 1 - i) * 86400000
     return {
       value: values.get(calendarDay.format(date)),
-      label: i === days - 1 ? 'Today' : weekday.format(date),
-      date: dateLabel.format(date),
+      label: i === days - 1 ? labels.today : labels.weekday.format(date),
+      date: labels.date.format(date),
     }
   })
 }
@@ -76,6 +93,7 @@ function plot(series: Series, metric: Metric) {
 }
 
 export function Trend({ series, metric, mini = false }: { series: Series, metric: Metric, mini?: boolean }) {
+  const t = useText()
   const [selected, setSelected] = useState<number | null>(null)
   const gradient = useId()
   if (!series.some(day => day.value !== undefined)) return null
@@ -89,18 +107,18 @@ export function Trend({ series, metric, mini = false }: { series: Series, metric
         <stop offset="1" stopColor="currentColor" stopOpacity=".01"/>
       </linearGradient>
     </defs>
-    {!mini && [11, 44, 76].map(y => <path key={y} stroke="#d6ded9" strokeDasharray="4 4" d={'M0 ' + y + ' h420'}/>)}
+    {!mini && [11, 44, 76].map(y => <path key={y} stroke="var(--line)" strokeDasharray="4 4" d={'M0 ' + y + ' h420'}/>)}
     <path fill={'url(#' + gradient + ')'} d={area}/>
     <path fill="none" stroke="currentColor" strokeWidth={mini ? 1.8 : 2.5} d={line} vectorEffect="non-scaling-stroke"/>
   </svg>
   if (mini) return <span className="spark" aria-hidden="true">{graph}</span>
 
-  return <div className="chart" role="group" aria-label={metric.title + ' per day'} onMouseLeave={() => setSelected(null)}>
+  return <div className="chart" role="group" aria-label={t(metric.title + ' per day', metric.titleHi + ' का दैनिक माप')} onMouseLeave={() => setSelected(null)}>
     <span className="axis" aria-hidden="true"><span>{high.toLocaleString('en-IN')}</span><span>{low.toLocaleString('en-IN')}</span></span>
     {graph}
     {points.map(({ x, y, label, value, date }, i) => {
       const daysAgo = days - 1 - i
-      const formatted = value === undefined ? 'No reading' : value.toLocaleString('en-IN') + ' ' + metric.unit
+      const formatted = value === undefined ? t('No reading', 'कोई माप नहीं') : value.toLocaleString('en-IN') + ' ' + t(metric.unit, metric.unitHi)
       return <button key={date} className="chart-day" disabled={value === undefined}
         style={{ left: (x / 420 * 100) + '%', width: (90 / (days - 1)) + '%' }}
         aria-label={label + ', ' + date + ', ' + formatted}
@@ -119,17 +137,18 @@ export function Trend({ series, metric, mini = false }: { series: Series, metric
 type Options = { compact: true } | { compact?: false, metric: Metric, select: (metric: Metric) => void }
 
 export function Vitals({ readings, ...options }: { readings: Reading[] } & Options) {
+  const t = useText()
   const latest = readings[0]
   return <div className={options.compact ? 'vitals compact' : 'vitals'}>
-    <div className="metric-grid" role="group" aria-label="Latest health metrics">
+    <div className="metric-grid" role="group" aria-label={t('Latest health metrics', 'स्वास्थ्य के नवीनतम माप')}>
       {metrics.map(metric => {
-        const { field, title, unit, icon: Icon } = metric
+        const { field, title, titleHi, unit, unitHi, icon: Icon } = metric
         const value = latest?.[field]
         const content = <>
-          <span className="metric-label"><Icon size={18}/>{title}</span>
+          <span className="metric-label"><Icon size={18}/>{t(title, titleHi)}</span>
           <span className="metric-value">{value == null
-            ? <span aria-label="No measurement">—</span>
-            : <>{value.toLocaleString('en-IN')}{field !== 'steps' && <small>{unit}</small>}</>}</span>
+            ? <span aria-label={t('No measurement', 'कोई माप नहीं')}>—</span>
+            : <>{value.toLocaleString('en-IN')}{field !== 'steps' && <small>{t(unit, unitHi)}</small>}</>}</span>
         </>
         if (options.compact || !latest) return <div key={field} className={field}>{content}</div>
         const week = dailyValues(readings, metric, 7)
@@ -142,7 +161,7 @@ export function Vitals({ readings, ...options }: { readings: Reading[] } & Optio
       })}
     </div>
     {latest ? <div className="vitals-source">
-      <Watch size={14}/>{source[latest.source]} · <time dateTime={latest.measuredAt}>{timeIST.format(new Date(latest.measuredAt))} IST</time>
-    </div> : <p className="empty-metrics">No readings yet. Connect a heart rate monitor, import a CSV or try the simulated watch.</p>}
+      <Watch size={14}/>{t(...sources[latest.source])} · <time dateTime={latest.measuredAt}>{t(timeIST.format(new Date(latest.measuredAt)) + ' IST', hindiTimeIST.format(new Date(latest.measuredAt)) + ' भारतीय समय')}</time>
+    </div> : <p className="empty-metrics">{t('No readings yet. Connect a heart rate monitor, import a CSV or try the simulated watch.', 'अभी कोई माप नहीं है। हृदय गति मॉनिटर जोड़ें, CSV फ़ाइल आयात करें या डेमो घड़ी आज़माएँ।')}</p>}
   </div>
 }

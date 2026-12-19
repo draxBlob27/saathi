@@ -1,0 +1,119 @@
+.modal:has(.check-in) { width: min(510px, 94vw) }
+.check-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 20px;
+  gap: 16px;
+}
+.check-in h3 {
+  font-size: clamp(1.25rem, 5.4vw, 1.4375rem);
+  line-height: 1.4;
+  text-wrap: pretty;
+  outline: none;
+}
+.check-in h3:lang(hi) { letter-spacing: normal }
+.modal .check-in p { margin: 0; font-size: 0.9375rem }
+.check-in button { min-height: 46px; font-size: 1rem }
+.check-in .primary { padding-block: 10px; min-height: 50px }
+.check-in .primary:disabled { cursor: default }
+.check-in-count { color: var(--muted); font-size: 0.9375rem; font-weight: 540; flex-wrap: wrap; gap: 6px }
+.check-in-track { display: flex; gap: 5px; margin-top: -7px }
+.check-in-track span { background: var(--line); flex: 1; height: 6px; border-radius: 8px }
+.check-in-track .filled { background: var(--teal) }
+:root[data-contrast=true] .check-in-track span:not(.filled) { opacity: .4 }
+.check-in-topic, .check-in-topic span, .check-in-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.check-in-topic {
+  color: var(--teal);
+  justify-content: space-between;
+  margin: -3px 0 -9px;
+  flex-wrap: wrap;
+}
+.check-in-topic > span:first-child { font-size: 1.0625rem; font-weight: 660; min-height: 42px }
+.check-in-topic .link { padding: 0 13px; background: var(--mint); border-radius: 30px; font-size: 0.9375rem }
+.check-in-topic .check-in-silent { color: var(--muted); font-size: 0.875rem; line-height: 1.45 }
+.check-in-choices { display: grid; gap: 10px }
+.check-in-choices label {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-height: 58px;
+  font-weight: 550;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+.check-in-choices label:hover, .check-in-review button:hover { background: var(--soft) }
+.check-in-choices label:has(:checked) {
+  border-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
+  background: var(--mint);
+}
+.check-in-choices input {
+  height: 22px;
+  width: 22px;
+  flex: none;
+  accent-color: var(--teal);
+  cursor: pointer;
+  margin: 0;
+}
+.check-in-choices label:has(:focus-visible), .check-in textarea:focus-visible {
+  outline: 3px solid #d8861a;
+  outline-offset: 2px;
+}
+.check-in-actions { margin-top: 4px; gap: 20px }
+.check-in-actions .primary { flex: 1 }
+.check-in-actions .link { padding-inline: 4px }
+.check-in-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.check-in-review button {
+  display: flex;
+  gap: 11px;
+  padding: 12px 14px;
+  min-height: 52px;
+  text-align: left;
+  line-height: 1.4;
+}
+.check-in-review button:first-child { border-radius: 14px 14px 0 0 }
+.check-in-review button:last-child { border-radius: 0 0 14px 14px }
+.check-in-review button + button { border-top: 1px solid var(--line) }
+.check-in-review svg { color: var(--teal) }
+.check-in-review strong { margin-left: auto; text-align: right; font-weight: 640 }
+.check-in-note { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px }
+.check-in-note label { font-weight: 620 }
+.check-in-note small { font-size: 0.875rem; color: var(--muted) }
+.check-in-note textarea {
+  width: 100%;
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.check-in-done { margin-top: 30px; text-align: center; gap: 12px }
+.check-in-done > svg { justify-self: center; color: var(--teal) }
+.check-in-done .primary { margin-top: 10px }
+
+@media (max-width: 425px) {
+  .check-in { gap: 13px }
+  .check-in-review button { padding: 11px 10px; gap: 7px; font-size: 0.9375rem }
+  .check-in-review strong { max-width: 49% }
+  .check-in-review svg:first-child { display: none }
+  .check-in-topic { gap: 3px }
+  .check-in-topic > span:first-child { font-size: 1rem }
+  .check-in-topic .link { padding-inline: 10px; gap: 6px }
+}

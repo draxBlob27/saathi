@@ -27,20 +27,34 @@ npm start
 
 Open the app on port 3000. For frontend development, run `npm run dev` in another terminal. Vite forwards API requests to the server on port 3000.
 
+### Patient walkthrough
+
+The shared demo opens on **Patient** with Savita’s sample profile. On a phone, use the bottom patient navigation to switch between **Home**, **Medicines**, **Health** and **Profile**. The top **Simulation** strip switches between patient, doctor and caretaker views and includes **Care setup**, **Activity log** and **Reset demo**. Larger screens also show **How it works**. Switch between **English** and **हिन्दी** from the language control. **Preferences** offers larger text, higher contrast, dark colors and reduced motion. These settings apply across views on this device and are saved in browser storage. Original records and prescriptions retain the language in which they were entered. The interface uses labeled controls, keyboard focus management and live status announcements.
+
+On **Patient**, open **Daily check-in** to record how the patient feels and whether anything has changed. Saved entries appear in the health timeline with dated care events and wearable readings. The timeline uses India dates. The patient view can also show the current care steps and pending notifications.
+
+In **Care setup**, register fictional patient and usual doctor profiles in either order, review the details and confirm them. One patient is active in a browser session. Changing that patient clears the previous patient's care data while retaining the usual doctor. New profiles do not inherit Savita's records or readings. The scripted call remains a fictional knee pain example, so reset the journey before switching profiles after a call has started.
+
+When a doctor sends a prescription, open **Medicines** and choose **Set reminder** beside that prescription. Enter the daily reminder times and start and end dates, then review and save the schedule. Medicine directions come from the doctor’s prescription. Times are interpreted and displayed in India time (IST). For a due dose, choose **Mark taken**, **Skip dose** or **Snooze 10 min**. A snoozed reminder returns after ten minutes. You can still mark the dose taken or skipped while it is snoozed. Stopping and recreating a reminder keeps completed entries for the same prescription and time. Recorded taken and skipped doses appear in the history. Reminders are in-app demo notifications and do not deliver real push alerts or contact a pharmacy.
+
+The **Notifications** center shows demo updates and can take you to the related task. Caretaker reports and alerts stay in the browser's **Caretaker** inbox. Daily reports can be enabled to share the current care call status and latest wearable readings. They do not include the separate Daily check-in answers. Patient-triggered alerts can also be enabled. Neither sends a message outside the demo or contacts emergency services. Scheduled updates avoid interrupting an active call or an unfinished form.
+
+### Try a care call
+
 1. **Answer call** and listen to the Hindi dialogue with English captions. The two low step counts are identical. Savita explains why the mornings were different.
-2. **Share with Dr. Sen** after the consent question. **Activity log** shows the local Strands run and packet preparation time. In **Clinician view**, open a source record and review the uncertainties.
+2. **Share with Dr. Sen** after the consent question. **Activity log** shows the local Strands run and packet preparation time. Switch to **Doctor** to open a source record and review the uncertainties.
 3. Choose a clinician reply, then **Continue to callback** and **Call Savita back**. The Hindi reply reflects that choice. Completing the simulation schedules a check-in for 5 PM the next day in India.
 4. **Reset demo** and try **Wait for Dr. Rao**. The covering view stays locked. Simulate Dr. Rao’s return to continue with her. To reach her directly, choose **Doctor available** under **Scenario** before answering.
 
 While a request runs, Saathi shows a short message next to the action after 180 ms. Longer waits can show a rotating hint. The original announcement stays available to screen readers, and reduced motion keeps the message still. The app accepts one update at a time. You can switch views during the update. Background checks for changes in other tabs run quietly every five seconds while this tab is visible.
 
-### Set up a care team
+### Care team, records and reset
 
-**Care setup** lets you register a fictional patient and a usual doctor in either order. Review and confirm each profile. Saathi keeps one active patient per browser session. Changing the patient clears the previous patient's care data and keeps the usual doctor. A new patient starts without Savita’s records or readings. The scripted call still uses a fictional knee pain example. After a call starts, reset it before changing profiles.
+**Care setup** also manages the patient's usual doctor and assigned care team. Review and confirm each profile. Saathi keeps one active patient per browser session. A new patient starts without Savita’s records or readings.
 
 - **Prescriptions** are available to the assigned clinician as soon as an authorized handoff opens. Select **Write prescription**, fill in fictional directions and send. The patient can open the document immediately, print it or save it as a PDF. Sending a prescription leaves the request open for a reply. A new prescription is also announced during the callback. No pharmacy receives it.
-- **Caretaker** supports one person per patient. Enable daily summaries, patient-triggered alerts or both. Daily summaries show check-in status and the latest wearable reading, omitting transcripts, prescriptions and clinician names. The first summary arrives on enrolment. While the server is running, it checks for reports due at 9 AM IST every 30 seconds. On restart it catches up for the current day. Use **Alert caretaker** to simulate an urgent check-in request. Read updates in **Caretaker**. Removing the caretaker clears the inbox. These notifications stay within the demo and never contact emergency services.
-- **Reset demo** clears the current call, check-in and log while retaining profiles, readings, prescriptions and caretaker messages. **Care setup → Restore sample data** replaces the entire session with the original example.
+- **Caretaker** supports one person per patient. Enable daily summaries, patient-triggered alerts or both. Daily summaries show care call status and the latest wearable reading, omitting transcripts, prescriptions and clinician names. The first summary arrives on enrolment. While the server is running, it checks for reports due at 9 AM IST every 30 seconds. On restart it catches up for the current day. Use **Alert caretaker** to simulate an urgent check-in request. Read updates in **Caretaker**. Removing the caretaker clears the inbox. These notifications stay within the demo and never contact emergency services.
+- **Reset demo** clears the active call, activity log and scheduled follow-up. It keeps the patient and doctor, health timeline, check-ins, prescriptions, caretaker messages, medicine reminders and dose history. **Restore sample data** in Care setup clears all session data and restores the original example. Preferences are stored separately in this browser. All roles share one browser session, so this demo does not provide private accounts or separate credentials.
 
 ### Try wearable readings
 
@@ -69,7 +83,7 @@ After authorization, an AWS Strands graph reads the confirmed report and links t
 
 Run `uv run --frozen pytest -q` for API, consent, persistence and concurrent action tests. For browser tests, run `npx playwright install chromium` or set `CHROMIUM_PATH` to an installed Chromium executable, then run `npm run test:e2e`.
 
-Built with Codex, React, Vite, FastAPI and AWS Strands Agents. Illustrations were generated with OpenAI ImageGen. Icons are from Lucide, with DM Sans and Noto Sans Devanagari supplied by Fontsource. [Synthetic voice credits and regeneration](voice/README.md)
+Built with Codex, React, Vite, FastAPI and AWS Strands Agents. Illustrations were generated with OpenAI ImageGen. Icons are from Lucide. DM Sans, Lora and Noto Sans Devanagari are supplied by Fontsource. [Synthetic voice credits and regeneration](voice/README.md)
 
 ## What Saathi should do
 

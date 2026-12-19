@@ -1,0 +1,169 @@
+.personal-head, .personal-details .between, .personal-details .action-row, .health-history .between {
+  flex-wrap: wrap;
+  gap: .85rem;
+}
+.personal-grid {
+  display: grid;
+  grid-template-columns: minmax(19rem, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto 1fr;
+  gap: var(--gap);
+  align-items: start;
+}
+.personal-grid > *, .health-history { min-width: 0; overflow-wrap: anywhere }
+.personal-identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: center;
+}
+.personal-identity img, .personal-avatar, .personal-member img {
+  border-radius: 50%;
+  flex: none;
+  object-fit: cover;
+}
+.personal-avatar {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--teal);
+  background: var(--mint);
+}
+.personal-identity img, .personal-identity .personal-avatar { width: 5rem; height: 5rem }
+.personal-identity h2 { font: 550 1.6rem/1.25 var(--serif) }
+.personal-identity p, .personal-member p { margin-top: .2rem }
+.personal-history {
+  grid-column: 1 / -1;
+  background: var(--soft, var(--mint));
+  border-radius: 1rem;
+  padding: .95rem 1.1rem;
+}
+.personal-history p, .personal-details dd, .history-details p { white-space: pre-wrap }
+.personal-member { display: flex; align-items: center; gap: .9rem; padding-block: 1.15rem }
+.personal-member + .personal-member { border-top: 1px solid var(--line) }
+.personal-member p, .personal-details p { font-size: .95rem }
+.personal-team .outline { width: 100% }
+.personal-team .link { min-height: 44px; font-size: 1rem }
+.personal-details { grid-column: 2; grid-row: 1 / 3 }
+.personal-details [role=status] span {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  color: var(--teal);
+  margin-top: .85rem;
+  font-weight: 650;
+}
+.personal-details [role=alert] { font-weight: 650 }
+.personal-details form, .personal-details dl, .personal-contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem;
+  margin: 0;
+}
+.personal-details form, .personal-details .personal-contact { margin-top: 1.3rem }
+.personal-details .personal-contact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)) }
+.personal-details dt { color: var(--muted); font-size: .95rem }
+.personal-details dd { margin: .25rem 0 0; font-weight: 600; line-height: 1.5 }
+.personal-details dd span { color: var(--muted); font-weight: 450 }
+.personal-emergency { padding-top: 1.5rem; border-top: 1px solid var(--line) }
+.personal-emergency p { margin-top: .65rem }
+.personal-details label { display: grid; gap: .45rem; font-weight: 650 }
+.personal-details input, .personal-details textarea, .health-history select {
+  min-width: 0;
+  width: 100%;
+  padding: .7rem .85rem;
+  border: 1px solid var(--muted);
+  background: var(--surface, white);
+  border-radius: .8rem;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 450;
+  line-height: 1.4;
+  resize: vertical;
+}
+.personal-details :is(input, textarea):focus-visible, .health-history summary:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+.personal-details .action-row { justify-content: end }
+.health-history { container-type: inline-size }
+.health-history select {
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  padding: .55rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.history-filters { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1.15rem 0 .9rem }
+.history-filters button {
+  border: 1px solid var(--line);
+  font-weight: 600;
+  padding: .5rem 1rem;
+  border-radius: 2rem;
+  min-height: 44px;
+}
+.history-filters button:hover { background: var(--mint) }
+.history-filters button[aria-pressed=true] { color: var(--surface, white); background: var(--teal); border-color: transparent }
+.health-history [role=status], .history-caption span, .health-history time { color: var(--muted); font-size: .95rem }
+.health-history ol { list-style: none; padding: 0; margin: .6rem 0 0 }
+.health-history li { position: relative }
+.health-history li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 2.3rem;
+  height: 100%;
+  left: 1.32rem;
+  border-left: 2px solid var(--line);
+  pointer-events: none;
+}
+.health-history summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .3rem 1rem;
+  padding-block: 1rem;
+  border-radius: .85rem;
+  cursor: pointer;
+  list-style: none;
+}
+.health-history summary::-webkit-details-marker { display: none }
+.health-history summary > svg { color: var(--teal) }
+.health-history details[open] summary > svg { transform: rotate(180deg) }
+.health-history summary:hover strong { color: var(--teal); text-decoration: underline }
+.history-caption { display: grid; gap: .15rem; line-height: 1.45 }
+.history-icon {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--teal);
+  background: var(--mint);
+  box-shadow: 0 0 0 .3rem var(--surface, white);
+}
+.history-icon.doses, .history-icon.prescriptions { background: var(--soft, var(--mint)); color: var(--ink) }
+.history-details {
+  display: grid;
+  gap: .4rem 1.5rem;
+  margin: 0 0 .75rem 3.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: .85rem;
+  background: var(--soft, var(--mint));
+}
+.history-details p { color: var(--ink) }
+.health-history > .outline { margin-top: 1rem; width: 100% }
+@container (max-width: 38rem) {
+  .health-history summary { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .7rem }
+  .history-icon { grid-row: span 2 }
+  .health-history time { grid-column: 2; grid-row: 2 }
+  .health-history summary > svg { grid-row: span 2 }
+  .history-details { margin-left: 3.45rem; padding: .8rem }
+  .history-filters button { padding-inline: .75rem }
+}
+@media (max-width: 820px) {
+  .personal-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto }
+  .personal-details { grid-area: auto }
+  .personal-identity img, .personal-identity .personal-avatar { width: 4rem; height: 4rem }
+}

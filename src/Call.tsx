@@ -5,6 +5,7 @@ import lines from '../voice/lines.json'
 import genericLines from '../voice/generic.json'
 import VoiceInput from './VoiceInput'
 import { ActionLabel, PendingStatus, Progress } from './Progress'
+import { useText } from './language'
 import './conversation.css'
 
 type Clip = keyof typeof lines
@@ -30,6 +31,7 @@ interface CallProps {
   available: boolean
   busy: boolean
   speech: boolean
+  greeting?: string
   pausedByDialog?: boolean
   act: (action: Action) => Promise<Journey | undefined>
   toClinician: () => void
@@ -60,6 +62,7 @@ function clock(seconds: number) {
 function SeekBar({ elapsed, duration, onSeek, disabled }: {
   elapsed: number, duration: number, onSeek: (seconds: number) => void, disabled: boolean
 }) {
+  const t = useText()
   const fill = useId()
   const percent = duration ? elapsed / duration * 100 : 0
   return <>
@@ -72,7 +75,8 @@ function SeekBar({ elapsed, duration, onSeek, disabled }: {
         <path d={wave} stroke={`url(#${fill})`} strokeWidth="3" strokeLinecap="round"/>
       </svg>
       <input type="range" min={0} max={duration} step={0.1} value={elapsed}
-        aria-label="Seek within line" aria-valuetext={`${clock(elapsed)} of ${clock(duration)}`}
+        aria-label={t('Seek within line', 'वाक्य में आगे या पीछे जाएँ')}
+        aria-valuetext={t(`${clock(elapsed)} of ${clock(duration)}`, `कुल ${clock(duration)} में से ${clock(elapsed)}`)}
         disabled={disabled || !duration} onChange={event => onSeek(event.target.valueAsNumber)}/>
     </div>
     <span className="line-time" aria-hidden="true">
@@ -81,7 +85,8 @@ function SeekBar({ elapsed, duration, onSeek, disabled }: {
   </>
 }
 
-export function Call({ journey, available, busy, act, toClinician, onActive, showLog, speech, pausedByDialog }: CallProps) {
+export function Call({ journey, available, busy, act, toClinician, onActive, showLog, speech, greeting, pausedByDialog }: CallProps) {
+  const t = useText()
   const [clip, setClip] = useState<Clip | null>(() => lastLine(journey))
   const [playback, setPlayback] = useState<Playback>('paused')
   const [elapsed, setElapsed] = useState(0)
@@ -98,7 +103,7 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
   const firstName = names[0]
   const initials = (names.length > 1 ? [firstName, names[names.length - 1]] : names)
     .map(part => Array.from(part)[0]).join('').toUpperCase()
-  const doctorName = doctor.demo ? 'Dr. Rao' : doctor.name
+  const doctorName = doctor.demo ? t('Dr. Rao', 'डॉ. राव') : doctor.name
   const disclosureId = useId()
   const callback = stage === 'replied'
   const finished = stage === 'complete'
@@ -134,7 +139,7 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
     return {
       key,
       src: `/audio/${key}${alternate ? 'Generic' : ''}.mp3`,
-      speaker: line.speaker === 'Saathi' ? 'Saathi' : firstName,
+      speaker: line.speaker === 'Saathi' ? t('Saathi', 'साथी') : firstName,
       hindi: line.hindi,
       english: alternate?.english ?? english[key],
     }
@@ -189,17 +194,22 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
     if (result && audio.current) play(action === 'return' ? 'primary' : action)
   }
 
+  const soundLabel = muted ? t('Unmute call', 'कॉल की आवाज़ खोलें') : t('Mute call', 'कॉल की आवाज़ बंद करें')
+  const playLabel = playing ? t('Pause', 'रोकें') : t('Play line', 'वाक्य सुनें')
+  const skipLabel = t('Skip line', 'आगे बढ़ें')
   const sound = (
-    <button className="sound" aria-label={muted ? 'Unmute call' : 'Mute call'} title={muted ? 'Unmute call' : 'Mute call'}
+    <button className="sound" aria-label={soundLabel} title={soundLabel}
       onClick={() => {
         if (callback && playing) captionOnly.current = true
         setMuted(!muted)
       }}>{muted ? <VolumeX size={20}/> : <Volume2 size={20}/>}</button>
   )
+  const followUpDate = journey.followUpAt && new Date(journey.followUpAt).toLocaleDateString(t('en-IN', 'hi-IN'),
+    { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
   const nextAvailable = stage === 'ready' || clip === 'grant' || clip === 'decline' || callback || promptPending
   const line = clip && dialogue(clip)
   return (
-    <section className="call" aria-label="Simulated Hindi call">
+    <section className="call" aria-label={t('Simulated Hindi call', 'हिंदी में डेमो कॉल')}>
       <audio ref={audio} onEnded={() => advance()} muted={muted}
         onDurationChange={({currentTarget: player}) => setDuration(Number.isFinite(player.duration) ? player.duration : 0)}
         onTimeUpdate={event => setElapsed(event.currentTarget.currentTime)}
@@ -215,15 +225,16 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
       {!line ? (
         <div className={patient.demo ? 'hero' : 'hero custom-patient'}>
           <div className="hero-body">
-            <span className="incoming"><span />{callback ? 'Callback ready' : 'Incoming call'}</span>
+            <span className="incoming"><span />{callback ? t('Callback ready', 'वापस कॉल कर सकते हैं') : t('Incoming call', 'कॉल आ रही है')}</span>
+            {greeting && !callback && <p className="hello-line">{greeting}</p>}
             <h2>{patient.name}</h2>
-            <p className="identity">{patient.age} {patient.age === 1 ? 'year' : 'years'} <b>·</b> {patient.city} <b>·</b> <Languages size={17} /> Hindi</p>
+            <p className="identity">{patient.age} {t(patient.age === 1 ? 'year' : 'years', 'वर्ष')} <b>·</b> {patient.city} <b>·</b> <Languages size={17} /> {t('Hindi', 'हिंदी')}</p>
             <div className="hero-actions">
               <button className="primary answer" onClick={() => {
                 onActive(!callback)
                 play(reply ?? 'intro')
               }}>
-                <Phone size={20} fill="currentColor"/>{callback ? `Call ${firstName} back` : 'Answer call'}
+                <Phone size={20} fill="currentColor"/>{callback ? t(`Call ${firstName} back`, `${firstName} को वापस कॉल करें`) : t('Answer call', 'कॉल उठाएँ')}
               </button>
               {sound}
             </div>
@@ -234,7 +245,7 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
           <div className="call-header">
             <div className="caller">
               {patient.demo ? <img src="/savita.webp" alt="" /> : <span className="initials" aria-hidden="true">{initials}</span>}
-              <div><h2>{patient.name}</h2><p><PhoneIncoming size={14}/> {callback || finished ? 'Hindi callback' : 'Hindi call'}</p></div>
+              <div><h2>{patient.name}</h2><p><PhoneIncoming size={14}/> {callback || finished ? t('Hindi callback', 'हिंदी में जवाबी कॉल') : t('Hindi call', 'हिंदी में कॉल')}</p></div>
             </div>
             {!recordingMode && sound}
           </div>
@@ -244,8 +255,7 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
               onFallback={() => { setRecordingMode(false); play('report') }}/>
           ) : <>
             <div className="line-player">
-              <button className="play-line" disabled={busy} aria-label={playing ? 'Pause' : 'Play line'}
-                title={playing ? 'Pause' : 'Play line'}
+              <button className="play-line" disabled={busy} aria-label={playLabel} title={playLabel}
                 onClick={() => playing ? audio.current!.pause() : play(line.key)}>
                 {playing ? <Pause size={19} fill="currentColor"/> : <Play size={19} fill="currentColor"/>}
               </button>
@@ -257,15 +267,16 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
                   setElapsed(time)
                 }}/>
               {nextAvailable &&
-                <button className="skip-line" aria-label="Skip line" title="Skip line" disabled={busy}
-                  onClick={() => advance(true)}><SkipForward size={18}/><span>Skip line</span></button>}
+                <button className="skip-line" aria-label={skipLabel} title={skipLabel} disabled={busy}
+                  onClick={() => advance(true)}><SkipForward size={18}/><span>{skipLabel}</span></button>}
             </div>
-            {playback === 'loading' && !busy && <Progress label="Preparing audio…" hints={['You can read the captions while the audio loads.']}/>}
-            {playback === 'error' && <p className="audio-error" role="alert">Audio unavailable. Press play to retry or follow the captions.</p>}
+            {playback === 'loading' && !busy && <Progress label={t('Preparing audio…', 'आवाज़ तैयार हो रही है…')}
+              hints={[t('You can read the captions while the audio loads.', 'तब तक आप बातचीत पढ़ सकते हैं।')]}/>}
+            {playback === 'error' && <p className="audio-error" role="alert">{t('Audio unavailable. Press play to retry or follow the captions.', 'आवाज़ उपलब्ध नहीं है। फिर से सुनने के लिए प्ले दबाएँ या बातचीत पढ़ें।')}</p>}
             <div className="caption" aria-live="polite" aria-atomic="true">
               <div className="speaker"><AudioLines size={18} aria-hidden="true"/>{line.speaker}</div>
-              <p lang="hi">{line.hindi}</p>
-              <p id={clip === 'consent' ? disclosureId : undefined}>{line.english}</p>
+              <p lang="hi" id={clip === 'consent' ? disclosureId + '-hi' : undefined}>{line.hindi}</p>
+              <p lang="en" id={clip === 'consent' ? disclosureId : undefined}>{line.english}</p>
             </div>
           </>}
           <PendingStatus actions={['report', 'finish']}/>
@@ -274,44 +285,46 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
               audio.current?.pause()
               setPlayback('paused')
               setRecordingMode(true)
-            }}><Mic size={16}/>Record my own Hindi message</button>
+            }}><Mic size={16}/>{t('Record my own Hindi message', 'अपना संदेश हिंदी में रिकॉर्ड करें')}</button>
           )}
           {stage === 'consent' && (
             <div className="decision">
-              <p>{promptPending ? 'Listen to the question or skip to choose a response.' : `Who should review ${firstName}’s message?`}</p>
+              <p>{promptPending
+                ? t('Listen to the question or skip to choose a response.', 'जवाब चुनने के लिए सवाल सुनें या आगे बढ़ें।')
+                : t(`Who should review ${firstName}’s message?`, `${firstName} का संदेश कौन देखे?`)}</p>
               <div className="action-row">
                 <button disabled={busy || promptPending} className="primary" onClick={() => decide('grant')}
-                  aria-describedby={disclosureId}><ActionLabel action="grant"><Check size={17}/> Share with Dr. Sen</ActionLabel></button>
+                  aria-describedby={t(disclosureId, disclosureId + '-hi')}><ActionLabel action="grant"><Check size={17}/> {t('Share with Dr. Sen', 'डॉ. सेन से साझा करें')}</ActionLabel></button>
                 <button disabled={busy || promptPending} className="outline" onClick={() => decide('decline')}>
-                  <ActionLabel action="decline">Wait for {doctorName}</ActionLabel>
+                  <ActionLabel action="decline">{t(`Wait for ${doctorName}`, `${doctorName} का इंतज़ार करें`)}</ActionLabel>
                 </button>
               </div>
             </div>
           )}
           {stage === 'review' && (
             <div className="action-row">
-              <button disabled={busy} className="primary" onClick={toClinician}>Open clinician view <ArrowRight size={18}/></button>
-              <button className="link" onClick={showLog}>View handoff log</button>
+              <button disabled={busy} className="primary" onClick={toClinician}>{t('Open clinician view', 'डॉक्टर का पेज खोलें')} <ArrowRight size={18}/></button>
+              <button className="link" onClick={showLog}>{t('View handoff log', 'संदेश भेजने का विवरण देखें')}</button>
             </div>
           )}
           {stage === 'waiting' && (
             <div className="decision">
-              <p>Request open · Dr. Sen has no access</p>
+              <p>{t('Request open · Dr. Sen has no access', 'अनुरोध खुला है · डॉ. सेन जानकारी नहीं देख सकते')}</p>
               <button disabled={busy} className="outline" onClick={() => decide('return')}>
-                <ActionLabel action="return">Simulate {doctorName}’s return <ArrowRight size={17}/></ActionLabel>
+                <ActionLabel action="return">{t(`Simulate ${doctorName}’s return`, `${doctorName} की वापसी का डेमो देखें`)} <ArrowRight size={17}/></ActionLabel>
               </button>
             </div>
           )}
           {finished && journey.followUpAt && reply && (
             <div className="confirmation">
-              <div><Check size={17}/> Check-in scheduled for {new Date(journey.followUpAt).toLocaleDateString('en-IN',
-                { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}, 5 PM IST</div>
-              <p>{dialogue(reply).english.split('replied. ')[1]}</p>
-              <button className="link" onClick={() => play(reply)}><RotateCcw size={15}/> Replay callback</button>
+              <div><Check size={17}/> {t(`Check-in scheduled for ${followUpDate}, 5 PM IST`,
+                `अगली कॉल ${followUpDate} को शाम 5 बजे (भारतीय समय) तय हुई है`)}</div>
+              <p>{t(dialogue(reply).english.split('replied. ')[1], dialogue(reply).hindi)}</p>
+              <button className="link" onClick={() => play(reply)}><RotateCcw size={15}/> {t('Replay callback', 'जवाबी कॉल फिर सुनें')}</button>
             </div>
           )}
           {stage === 'ready' && !recordingMode && clip === 'report' && !playing && !busy &&
-            <button className="link" onClick={() => advance(true)}>Continue <ArrowRight size={16}/></button>}
+            <button className="link" onClick={() => advance(true)}>{t('Continue', 'आगे बढ़ें')} <ArrowRight size={16}/></button>}
         </div>
       )}
     </section>

@@ -28,10 +28,10 @@
   object-fit: cover;
 }
 .conversation .caller h2 {
-  font: 500 26px/1.2 var(--serif, Georgia, serif);
+  font: 500 1.625rem/1.2 var(--serif, Georgia, serif);
   letter-spacing: -.035em;
 }
-.conversation .caller p { font-size: 14px; gap: 6px; margin-top: 4px; color: var(--teal); font-weight: 550 }
+.conversation .caller p { font-size: 0.875rem; gap: 6px; margin-top: 4px; color: var(--teal); font-weight: 550 }
 .conversation .sound,
 .play-line,
 .skip-line {
@@ -42,12 +42,12 @@
 }
 
 .conversation .line-player { gap: 16px }
-.play-line { color: white; background: var(--teal) }
+.play-line { color: var(--surface, white); background: var(--teal) }
 .play-line:hover { background: var(--ink) }
-.skip-line { gap: 6px; padding: 0 12px; border-radius: 22px; font-weight: 650; font-size: 14px; color: var(--teal) }
+.skip-line { gap: 6px; padding: 0 12px; border-radius: 22px; font-weight: 650; font-size: 0.875rem; color: var(--teal) }
 .skip-line:hover { background: var(--mint) }
 .line-time {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--muted);
@@ -69,19 +69,19 @@
 .line-track:has(:focus-visible) { outline: 3px solid #d8861a; outline-offset: 3px; border-radius: 6px }
 
 .conversation .caption {
-  background: #eff7f1;
+  background: var(--soft, #eff7f1);
   padding: 21px 24px;
   border-radius: 16px;
 }
-.conversation .speaker { gap: 8px; color: var(--teal); font-size: 16px; font-weight: 700 }
+.conversation .speaker { gap: 8px; color: var(--teal); font-size: 1rem; font-weight: 700 }
 .conversation .caption p {
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.55;
-  color: #405e55;
+  color: var(--ink);
 }
 .conversation .caption p:lang(hi) {
   font-family: 'Noto Sans Devanagari Variable', sans-serif;
-  font-size: clamp(21px, 1.8vw, 24px);
+  font-size: clamp(1.3125rem, 1.8vw, 1.5rem);
   font-weight: 550;
   color: var(--ink);
   line-height: 1.6;
@@ -93,11 +93,11 @@
   min-width: 0;
   white-space: normal;
   padding-block: 10px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .conversation .record-own { justify-self: start; margin-block: -6px }
 .conversation .decision p,
-.conversation .confirmation p { margin: 0 0 12px; font-size: 15px; color: #465f56 }
+.conversation .confirmation p { margin: 0 0 12px; font-size: 0.9375rem; color: var(--muted) }
 .conversation .confirmation > div {
   display: flex;
   align-items: center;
@@ -106,20 +106,23 @@
   font-weight: 650;
   margin-bottom: 8px;
 }
-.conversation .audio-error { color: #8d3829; font-size: 15px }
+.conversation .audio-error { color: #8d3829; font-size: 0.9375rem }
 
 @media (max-width: 570px) {
   .call .conversation { padding: 16px; gap: 16px }
   .conversation .caller { gap: 10px }
   .conversation .caller :is(img, .initials) { width: 43px; height: 43px }
-  .conversation .caller h2 { font-size: 22px }
-  .conversation .caller p { font-size: 13px; margin-top: 1px }
+  .conversation .caller h2 { font-size: 1.375rem }
+  .conversation .caller p { font-size: 0.8125rem; margin-top: 1px }
   .conversation .line-player { gap: 10px }
-  .line-time { font-size: 13px }
+  .line-time { font-size: 0.8125rem }
   .skip-line { padding: 0; border-radius: 50%; background: var(--mint) }
   .skip-line span { display: none }
   .conversation .caption { padding: 16px }
-  .conversation .caption p { font-size: 16px }
-  .conversation .caption p:lang(hi) { font-size: 20px; line-height: 1.55 }
+  .conversation .caption p { font-size: 1rem }
+  .conversation .caption p:lang(hi) { font-size: 1.25rem; line-height: 1.55 }
   .conversation .action-row { flex-direction: column; align-items: stretch; gap: 8px }
 }
+
+:root[data-theme="dark"] .conversation .audio-error { color: #ffbfad }
+.conversation :is(.primary, .outline, .link):lang(hi) { line-height: 1.5 }

@@ -1,0 +1,236 @@
+.medicines-page {
+  --medicines-gap: clamp(16px, 2.4vw, 28px);
+  display: grid;
+  gap: var(--medicines-gap);
+}
+
+.medicines-heading, .medicines-section-head, .medicine-entry-head, .medicines-dialog-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.medicines-heading p { margin-top: 8px; }
+.medicines-heading > button { flex: none; }
+.medicines-notice {
+  padding: 10px 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--mint);
+  font-weight: 600;
+}
+
+.medicines-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: min-content 1fr;
+  grid-template-areas: 'today prescriptions' 'history prescriptions';
+  align-items: start;
+  gap: var(--medicines-gap);
+}
+.medicines-today { grid-area: today; }
+.medicines-prescriptions { grid-area: prescriptions; }
+.medicines-history { grid-area: history; }
+
+.medicines-panel {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  box-shadow: 0 5px 22px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.medicines-section-head { align-items: center; padding: 19px 22px; }
+.medicines-section-head p { margin-top: 4px; font-size: .875rem; }
+.medicines-section-head h2 {
+  display: block;
+  font: 500 clamp(1.25rem, 3vw, 1.5rem)/1.2 var(--serif);
+  letter-spacing: -.025em;
+}
+.medicines-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--mint);
+  color: var(--teal);
+}
+.medicines-today .medicines-section-head { background: var(--mint); }
+.medicines-today .medicines-section-head .medicines-icon { background: var(--surface); }
+
+.medicines-list { list-style: none; margin: 0; padding: 0; }
+.medicine-dose, .medicine-prescription, .medicine-history-entry {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 17px 22px;
+  border-top: 1px solid var(--line);
+}
+
+.medicine-entry-head > div { min-width: 0; }
+.medicine-entry-head h3, .medicine-history-entry strong { overflow-wrap: anywhere; }
+.medicine-entry-head p, .medicine-history-entry p { margin-top: 3px; font-size: .875rem; }
+.medicine-entry-head h3 { font-size: 1.0375rem; letter-spacing: -.02em; }
+
+.medicine-state {
+  display: inline-flex;
+  flex: none;
+  max-width: 51%;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: .78rem;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--muted);
+  background: var(--soft);
+}
+.medicine-state[data-state='taken'], .medicine-state[data-state='due'] {
+  color: var(--teal);
+  background: var(--mint);
+}
+.medicine-dose[data-state='due'] {
+  box-shadow: inset 3px 0 var(--teal);
+  background: color-mix(in srgb, var(--mint) 26%, var(--surface));
+}
+
+.medicine-dose-actions, .medicines-form-actions, .medicine-times {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.medicine-dose-actions > button, .medicine-prescription > button { width: fit-content; }
+.medicine-dose-actions .primary, .medicine-dose-actions .outline { padding-inline: 12px; }
+.medicine-dose-actions .link { padding-inline: 5px; min-height: 44px; }
+
+.medicines-empty {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  padding: 20px 22px 21px;
+  border-top: 1px solid var(--line);
+}
+.medicines-empty p { max-width: 43ch; font-size: .94rem; }
+.medicine-prescription .link { justify-self: start; }
+.medicine-schedule { display: grid; gap: 9px; }
+.medicine-schedule > p { font-size: .875rem; }
+.medicine-times > span {
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.medicine-history-entry {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.medicine-history-entry .medicine-state { max-width: none; }
+.medicine-history-toggle { justify-self: start; margin: 4px 22px 12px; }
+
+.medicines-dialog {
+  width: min(562px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 24px 80px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.medicines-dialog::backdrop { background: color-mix(in srgb, var(--ink) 53%, transparent); }
+html[data-theme='dark'] .medicines-dialog::backdrop { background: color-mix(in srgb, var(--surface) 79%, transparent); }
+.medicines-dialog-heading { border-bottom: 1px solid var(--line); padding: 21px 23px 19px; }
+.medicines-dialog-heading h2 { font: 500 clamp(1.35rem, 3vw, 1.7rem)/1.15 var(--serif); }
+.medicines-dialog-heading p { margin-top: 6px; overflow-wrap: anywhere; }
+.medicines-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+}
+.medicines-close:hover, .medicines-time-remove:hover { background: var(--mint); color: var(--teal); }
+.medicines-dialog-content { display: grid; gap: 17px; min-width: 0; padding: 20px 23px 23px; }
+.medicines-dialog-content p { font-size: .94rem; }
+.medicines-directions, .medicines-review {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 15px;
+  background: var(--soft);
+}
+.medicines-directions dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.medicines-directions dt { color: var(--muted); font-size: .82rem; }
+.medicines-directions dd { margin: 4px 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.medicines-directions p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.medicines-review .medicine-times > span { background: var(--surface); }
+
+.medicines-form-fields, .medicines-time-fields {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+}
+.medicines-form-fields label, .medicines-time-fields label { display: grid; min-width: 0; gap: 5px; font-weight: 650; }
+.medicines-time-fields legend { padding: 0; margin-bottom: 7px; font-weight: 650; }
+.medicines-dialog input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--surface);
+}
+.medicines-dialog input:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.medicines-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.medicines-time-row { display: flex; gap: 10px; align-items: end; }
+.medicines-time-row label { flex: 1; }
+.medicines-time-remove { width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 9px; }
+.medicines-form-fields .link { justify-self: start; }
+.medicines-form-actions { justify-content: flex-end; }
+.medicines-dialog .error { margin: 0; }
+
+@media (max-width: 775px) {
+  .medicines-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: 'today' 'prescriptions' 'history';
+  }
+}
+
+@media (max-width: 540px) {
+  .medicines-heading { flex-direction: column; gap: 12px; }
+  .medicines-heading > button { min-height: 44px; }
+  .medicines-section-head, .medicine-dose, .medicine-prescription, .medicine-history-entry, .medicines-empty { padding-inline: 15px; }
+  .medicines-dialog-heading, .medicines-dialog-content { padding-inline: 16px; }
+  .medicine-entry-head { gap: 8px; }
+  .medicine-dose-actions { gap: 6px; }
+  .medicines-directions dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 350px) {
+  .medicines-date-fields { grid-template-columns: 1fr; }
+  .medicines-form-actions { justify-content: start; }
+}

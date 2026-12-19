@@ -115,7 +115,7 @@ def set_caretaker(journey: Journey, caretaker: Caretaker | None) -> None:
 def daily_care_status(journey: Journey, now: datetime) -> str:
     match journey.stage:
         case "ready":
-            return "No care check-in has started."
+            return "No care call has started."
         case "consent":
             return "A care decision is pending."
         case "waiting" | "review":
@@ -126,7 +126,7 @@ def daily_care_status(journey: Journey, now: datetime) -> str:
             if journey.followUpAt is not None and journey.followUpAt >= now:
                 follow_up = journey.followUpAt.astimezone(INDIA_TIME)
                 return f"Follow-up scheduled for {follow_up:%d %b %Y, %H:%M} IST."
-            return "The latest care check-in is complete."
+            return "The latest care call is complete."
 
 
 def send_daily(journey: Journey, *, now: datetime | None = None, immediate: bool = False) -> bool:

@@ -1,45 +1,39 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
-  ArrowLeft, ArrowRight, CalendarClock, Check, CircleCheck, FileText,
-  LockKeyhole, MessageSquare, ShieldCheck, TriangleAlert, X,
+  ArrowLeft, ArrowRight, CalendarClock, ChevronDown, CircleCheck, ClipboardList, FileText,
+  LockKeyhole, MessageSquare, ShieldCheck, Stethoscope, TriangleAlert, X,
 } from 'lucide-react'
 import { getPacket, getRecord } from './api'
 import type { Journey, MedicalRecord, Packet, PrescriptionInput, Reply } from './api'
+import { useText } from './language'
 import { ClinicianPrescriptions, WritePrescription } from './Prescription'
 import { ActionLabel, Progress } from './Progress'
 import { Vitals } from './Vitals'
 import './clinician.css'
 
-const responseOptions: { value: Reply; label: string; message: string }[] = [
+const responseOptions = [
   {
     value: 'visit',
-    label: 'Visit the clinic today',
-    message: 'Please come to the clinic today and bring your prescriptions.',
+    label: ['Visit the clinic today', 'आज क्लिनिक आएँ'],
+    message: ['Please come to the clinic today and bring your prescriptions.', 'कृपया आज क्लिनिक आएँ और अपने पर्चे साथ लाएँ।'],
   },
   {
     value: 'phone',
-    label: 'Call the clinic today',
-    message: 'Please call the clinic today to speak with the doctor.',
+    label: ['Call the clinic today', 'आज क्लिनिक को फ़ोन करें'],
+    message: ['Please call the clinic today to speak with the doctor.', 'डॉक्टर से बात करने के लिए कृपया आज क्लिनिक को फ़ोन करें।'],
   },
-]
+] as const
 
-const handoffHints = ['Opening the shared handoff', 'Loading links to source records']
-const recordHints = ['Opening the original document', 'Loading the record details']
-
-const recordDateFormat = new Intl.DateTimeFormat('en-IN', {
-  dateStyle: 'medium',
-  timeZone: 'Asia/Kolkata',
-})
-
-const followUpFormat = new Intl.DateTimeFormat('en-IN', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Kolkata',
-})
-
-function formatRecordDate(date: string) {
-  return recordDateFormat.format(new Date(`${date}T00:00:00+05:30`))
+function useClinicalDates() {
+  const t = useText()
+  const locale = t('en-IN', 'hi-IN')
+  const record = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })
+  const followUp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })
+  return {
+    record: (date: string) => record.format(new Date(`${date}T00:00:00+05:30`)),
+    followUp: (date: string) => `${followUp.format(new Date(date))} ${t('IST', 'भारतीय समय')}`,
+  }
 }
 
 type ClinicianProps = {
@@ -53,18 +47,17 @@ type ClinicianProps = {
 type RequestContentProps = ClinicianProps & { packet: Packet }
 
 export default function Clinician(props: ClinicianProps) {
+  const t = useText()
   const { journey, onJourney } = props
   const canReview = (journey.stage === 'review' || journey.stage === 'replied' || journey.stage === 'complete')
     && (journey.recipient === 'primary' || (journey.recipient === 'covering' && journey.consent === 'granted'))
+  const declined = journey.consent === 'declined'
 
   return (
     <div className="clinician-view">
       <header className="clinician-page-head">
-        <div>
-          <h1>Clinician workspace</h1>
-          <p>Review the handoff, reply to the call and send a prescription.</p>
-        </div>
-        <span className="clinician-pill clinician-pill-neutral">Simulated clinician</span>
+        <h1>{t('Clinician workspace', 'चिकित्सक कार्यक्षेत्र')}</h1>
+        <span className="clinician-pill clinician-pill-neutral"><Stethoscope size={15} aria-hidden="true" /> {t('Simulated clinician', 'डेमो चिकित्सक')}</span>
       </header>
 
       {canReview ? (
@@ -72,14 +65,14 @@ export default function Clinician(props: ClinicianProps) {
       ) : (
         <section className="clinician-card clinician-card-pad clinician-empty">
           <span className="clinician-icon-tile"><LockKeyhole size={24} aria-hidden="true" /></span>
-          <h2>{journey.consent === 'declined' ? 'Sharing was declined' : 'No handoff to review yet'}</h2>
+          <h2>{declined ? t('Sharing was declined', 'साझा करने की अनुमति नहीं मिली') : t('No handoff to review yet', 'समीक्षा के लिए अभी कोई अनुरोध नहीं है')}</h2>
           <p className="clinician-muted">
-            {journey.consent === 'declined'
-              ? `The patient’s records are private. The request remains open with ${journey.doctor.name}.`
-              : 'A request will appear here after Saathi reaches the regular doctor or the patient agrees to share it with a covering clinician.'}
+            {declined
+              ? t(`The patient’s records are private. The request remains open with ${journey.doctor.name}.`, `मरीज़ के रिकॉर्ड निजी हैं। अनुरोध अभी ${journey.doctor.name} के पास खुला है।`)
+              : t('A request will appear here after Saathi reaches the regular doctor or the patient agrees to share it with a covering clinician.', 'नियमित डॉक्टर से संपर्क होने पर या मरीज़ की अनुमति से किसी वैकल्पिक डॉक्टर को भेजने पर अनुरोध यहाँ दिखेगा।')}
           </p>
           <button className="clinician-button clinician-button-secondary" onClick={onJourney}>
-            <ArrowLeft size={16} aria-hidden="true" /> Return to patient journey
+            <ArrowLeft size={16} aria-hidden="true" /> {t('Return to patient journey', 'मरीज़ की देखभाल पर लौटें')}
           </button>
         </section>
       )}
@@ -88,6 +81,7 @@ export default function Clinician(props: ClinicianProps) {
 }
 
 function Handoff(props: ClinicianProps) {
+  const t = useText()
   const { id, recipient } = props.journey
   const [packet, setPacket] = useState<Packet | null>(null)
   const [failed, setFailed] = useState(false)
@@ -109,16 +103,17 @@ function Handoff(props: ClinicianProps) {
       <span className="clinician-icon-tile"><FileText size={24} aria-hidden="true" /></span>
       {failed ? (
         <>
-          <div role="alert"><h2>Couldn’t load the handoff</h2></div>
+          <div role="alert"><h2>{t('Couldn’t load the handoff', 'अनुरोध नहीं खुल सका')}</h2></div>
           <button className="clinician-button clinician-button-secondary" onClick={() => {
             setFailed(false)
             setAttempt(attempt + 1)
-          }}>Try again</button>
+          }}>{t('Try again', 'फिर कोशिश करें')}</button>
         </>
       ) : (
         <>
-          <h2>Patient handoff</h2>
-          <div className="clinician-loading"><Progress label="Loading patient history…" hints={handoffHints} /></div>
+          <h2>{t('Patient handoff', 'मरीज़ का अनुरोध')}</h2>
+          <div className="clinician-loading"><Progress label={t('Loading patient history…', 'मरीज़ का इतिहास खुल रहा है…')}
+            hints={[t('Opening the shared handoff', 'साझा किया गया अनुरोध खुल रहा है'), t('Loading links to source records', 'मूल रिकॉर्ड के लिंक खुल रहे हैं')]} /></div>
         </>
       )}
     </section>
@@ -136,108 +131,108 @@ function Portrait({ name, image, className = '' }: { name: string, image?: strin
 }
 
 function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
+  const t = useText()
+  const dates = useClinicalDates()
   const [record, setRecord] = useState<Packet['records'][number] | null>(null)
   const { patient, doctor } = journey
   const covering = journey.recipient === 'covering'
   const assignedClinician = covering ? 'Dr. Arjun Sen' : doctor.name
-  const primaryStatus = covering ? 'Unavailable' : journey.reply ? 'Replied' : 'Reviewing this request'
   const history = [...new Set([patient.history, ...packet.history].map((item) => item.trim()).filter(Boolean))]
+  const status = journey.stage === 'complete'
+    ? t('Follow-up scheduled', 'अगली जाँच तय है')
+    : journey.reply ? t('Awaiting callback', 'वापसी कॉल का इंतज़ार') : t('Awaiting review', 'समीक्षा का इंतज़ार')
+  const metrics = [t(`${patient.age} years`, `${patient.age} वर्ष`), patient.city].filter(Boolean).join(' · ')
 
   return (
-    <div className="clinician-grid">
-      <section className="clinician-card" aria-labelledby="clinician-patient">
-        <header className="clinician-card-pad clinician-request-head">
-          <div className="clinician-identity">
-            <Portrait name={patient.name} image={patient.demo ? '/savita.webp' : undefined} />
-            <div>
-              <h2 id="clinician-patient">{patient.name}</h2>
-              <p className="clinician-muted">{[`${patient.age} years`, patient.city].filter(Boolean).join(' · ')}</p>
-            </div>
+    <>
+      <section className="clinician-request-head clinician-card-pad" aria-labelledby="clinician-patient">
+        <div className="clinician-identity">
+          <Portrait name={patient.name} image={patient.demo ? '/savita.webp' : undefined} />
+          <div>
+            <p className="clinician-kicker">{t('Current request', 'मौजूदा अनुरोध')}</p>
+            <h2 id="clinician-patient">{patient.name}</h2>
+            <p className="clinician-muted">{metrics}</p>
           </div>
-          <div className="clinician-handoff-status">
-            {covering && (
-              <span className="clinician-pill"><ShieldCheck size={15} aria-hidden="true" /> Consent granted</span>
-            )}
-            {journey.handoffMs !== null && (
-              <span className="clinician-handoff-time">Prepared in {journey.handoffMs} ms</span>
-            )}
-          </div>
+        </div>
+        <div className="clinician-request-controls">
           <WritePrescription patient={patient.name} clinician={assignedClinician} busy={actions.busy} onPrescribe={actions.onPrescribe} />
-        </header>
+          <a className="clinician-mobile-reply" href="#clinician-response-card">
+            {journey.reply ? t('View reply', 'जवाब देखें') : t('Go to reply', 'जवाब पर जाएँ')} <ArrowRight size={15} aria-hidden="true" />
+          </a>
+        </div>
+        <div className="clinician-handoff-status">
+          <span className="clinician-pill clinician-stage"><span aria-hidden="true" />{status}</span>
+          {covering && (
+            <span className="clinician-permission"><ShieldCheck size={16} aria-hidden="true" /> {t('Consent granted', 'साझा करने की अनुमति मिली')}</span>
+          )}
+          {journey.handoffMs !== null && (
+            <span className="clinician-handoff-time">{t(`Prepared in ${journey.handoffMs} ms`, `${journey.handoffMs} मि.से. में तैयार`)}</span>
+          )}
+        </div>
+      </section>
 
-        <div className="clinician-card-pad">
-          <section className={`clinician-route${covering ? '' : ' clinician-route-primary'}`} aria-label="Care team and routing">
-            <div className="clinician-route-person">
-              <Portrait name={doctor.name} image={doctor.demo ? '/rao.webp' : undefined} className="clinician-route-avatar" />
+      <div className="clinician-grid">
+        <div className="clinician-stack">
+          <section className="clinician-card clinician-card-pad" aria-labelledby="clinician-change">
+            <header className="clinician-card-heading">
+              <span className="clinician-icon-tile"><ClipboardList size={22} aria-hidden="true" /></span>
               <div>
-                <strong>{doctor.name}</strong>
-                <p className="clinician-muted">Regular doctor · {primaryStatus}</p>
-                {(doctor.specialty || doctor.clinic) && (
-                  <p className="clinician-muted">{[doctor.specialty, doctor.clinic].filter(Boolean).join(' · ')}</p>
-                )}
+                <p className="clinician-kicker">{t('Patient handoff', 'मरीज़ का अनुरोध')}</p>
+                <h2 id="clinician-change">{journey.customReport ? t('Patient report', 'मरीज़ की रिपोर्ट') : t('What changed', 'क्या बदला')}</h2>
               </div>
-            </div>
-            {covering && (
-              <>
-                <ArrowRight className="clinician-route-arrow" size={19} aria-hidden="true" />
-                <div className="clinician-route-person">
-                  <Portrait name={assignedClinician} image="/sen.webp" className="clinician-route-avatar" />
-                  <div>
-                    <strong>{assignedClinician}</strong>
-                    <p className="clinician-muted">Covering rheumatologist</p>
-                  </div>
-                </div>
-              </>
+            </header>
+            <p className="clinician-summary" lang="en">{packet.summary}</p>
+            {packet.transcript.trim() && (
+              <details className="clinician-transcript" open={journey.customReport}>
+                <summary>{t('Read call transcript', 'कॉल में कही गई बात पढ़ें')} <ChevronDown size={16} aria-hidden="true" /></summary>
+                <blockquote className="clinician-quote">
+                  <p lang="hi">{packet.transcript}</p>
+                  {packet.translation.trim() && <p lang="en">{packet.translation}</p>}
+                </blockquote>
+              </details>
+            )}
+
+            {packet.uncertainties.length > 0 && (
+              <section className="clinician-section clinician-uncertainty" aria-labelledby="clinician-uncertainty">
+                <h3 id="clinician-uncertainty"><TriangleAlert size={17} aria-hidden="true" /> {t('Still to clarify', 'इन बातों की पुष्टि बाकी है')}</h3>
+                <ul className="clinician-context">
+                  {packet.uncertainties.map((item) => <li key={item} lang="en">{item}</li>)}
+                </ul>
+              </section>
+            )}
+
+            {journey.readings.length > 0 && (
+              <section className="clinician-section" aria-labelledby="clinician-readings">
+                <h3 id="clinician-readings">{t('Latest readings', 'सबसे हाल की रीडिंग')}</h3>
+                <Vitals readings={journey.readings} compact />
+              </section>
+            )}
+
+            {history.length > 0 && (
+              <section className="clinician-section" aria-labelledby="clinician-history">
+                <h3 id="clinician-history">{t('Relevant history', 'संबंधित चिकित्सा इतिहास')}</h3>
+                <ul className="clinician-context">
+                  {history.map((item) => <li key={item} dir="auto">{item}</li>)}
+                </ul>
+              </section>
             )}
           </section>
-
-          <section className="clinician-section" aria-labelledby="clinician-change">
-            <h3 id="clinician-change">{journey.customReport ? 'Patient report' : 'What changed'}</h3>
-            <p>{packet.summary}</p>
-            <blockquote className="clinician-quote">
-              <p lang="hi">{packet.transcript}</p>
-              {packet.translation.trim() && <p>{packet.translation}</p>}
-            </blockquote>
-          </section>
-
-          {journey.readings.length > 0 && (
-            <section className="clinician-section" aria-labelledby="clinician-readings">
-              <h3 id="clinician-readings">Latest readings</h3>
-              <Vitals readings={journey.readings} compact />
-            </section>
-          )}
-
-          {history.length > 0 && (
-            <section className="clinician-section" aria-labelledby="clinician-history">
-              <h3 id="clinician-history">Relevant history</h3>
-              <ul className="clinician-context">
-                {history.map((item) => <li key={item}>{item}</li>)}
-              </ul>
-            </section>
-          )}
-
-          {packet.uncertainties.length > 0 && (
-            <section className="clinician-section clinician-uncertainty" aria-labelledby="clinician-uncertainty">
-              <h3 id="clinician-uncertainty"><TriangleAlert size={17} aria-hidden="true" /> Still to clarify</h3>
-              <ul className="clinician-context">
-                {packet.uncertainties.map((item) => <li key={item}>{item}</li>)}
-              </ul>
-            </section>
-          )}
 
           {packet.records.length > 0 && (
-            <section className="clinician-section" aria-labelledby="clinician-records">
-              <h3 id="clinician-records">Source records</h3>
+            <section className="clinician-card clinician-card-pad" aria-labelledby="clinician-records">
+              <header className="clinician-card-heading clinician-record-heading">
+                <span className="clinician-icon-tile"><FileText size={21} aria-hidden="true" /></span>
+                <h2 id="clinician-records">{t('Source records', 'मूल रिकॉर्ड')}</h2>
+              </header>
               <div className="clinician-record-list">
                 {packet.records.map((item) => (
                   <button key={item.id} className="clinician-record" onClick={() => setRecord(item)} aria-haspopup="dialog">
-                    <span className="clinician-icon-tile"><FileText size={18} aria-hidden="true" /></span>
                     <span className="clinician-record-copy">
-                      <strong>{item.title}</strong>
-                      <span className="clinician-muted">{formatRecordDate(item.date)}</span>
+                      <strong lang="en">{item.title}</strong>
+                      <span className="clinician-muted">{dates.record(item.date)}</span>
                     </span>
                     <span className="clinician-record-action">
-                      <span>View record</span><ArrowRight size={16} aria-hidden="true" />
+                      <span>{t('View record', 'रिकॉर्ड देखें')}</span><ArrowRight size={16} aria-hidden="true" />
                     </span>
                   </button>
                 ))}
@@ -245,19 +240,48 @@ function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
             </section>
           )}
         </div>
-      </section>
 
-      <div className="clinician-actions">
-        <ResponseCard journey={journey} {...actions} />
-        <ClinicianPrescriptions journey={journey} />
+        <div className="clinician-stack">
+          <ResponseCard journey={journey} {...actions} />
+          <ClinicianPrescriptions journey={journey} />
+          <section className="clinician-card clinician-card-pad" aria-labelledby="clinician-team">
+            <header className="clinician-card-heading clinician-record-heading">
+              <span className="clinician-icon-tile"><Stethoscope size={21} aria-hidden="true" /></span>
+              <h2 id="clinician-team">{t('Care team', 'देखभाल टीम')}</h2>
+            </header>
+            <div className="clinician-route">
+              {covering && (
+                <div className="clinician-route-person">
+                  <Portrait name={assignedClinician} image="/sen.webp" className="clinician-route-avatar" />
+                  <div>
+                    <strong>{assignedClinician}</strong>
+                    <p className="clinician-muted">{t('Covering rheumatologist', 'वैकल्पिक गठिया विशेषज्ञ')}</p>
+                  </div>
+                </div>
+              )}
+              <div className="clinician-route-person">
+                <Portrait name={doctor.name} image={doctor.demo ? '/rao.webp' : undefined} className="clinician-route-avatar" />
+                <div>
+                  <strong>{doctor.name}</strong>
+                  <p className="clinician-muted">{covering ? t('Regular doctor · Unavailable', 'नियमित डॉक्टर · उपलब्ध नहीं') : t('Regular doctor', 'नियमित डॉक्टर')}</p>
+                  {(doctor.specialty || doctor.clinic) && (
+                    <p className="clinician-muted">{[doctor.specialty, doctor.clinic].filter(Boolean).join(' · ')}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
 
       {record && <RecordDialog key={record.id} journey={journey} record={record} onClose={() => setRecord(null)} />}
-    </div>
+    </>
   )
 }
 
 function ResponseCard({ journey, onReply, onJourney, busy }: ClinicianProps) {
+  const t = useText()
+  const dates = useClinicalDates()
   const [choice, setChoice] = useState<Reply | null>(null)
   const firstName = journey.patient.name.trim().split(/\s+/)[0]
   const sentResponse = responseOptions.find((option) => option.value === journey.reply)
@@ -269,59 +293,64 @@ function ResponseCard({ journey, onReply, onJourney, busy }: ClinicianProps) {
 
   if (sentResponse) {
     const complete = journey.stage === 'complete'
-    const followUp = journey.followUpAt
-      ? `${followUpFormat.format(new Date(journey.followUpAt))} IST`
-      : 'Tomorrow at 5:00 PM IST'
+    const followUp = journey.followUpAt ? dates.followUp(journey.followUpAt) : t('Tomorrow at 5:00 PM IST', 'कल शाम 5:00 बजे (भारतीय समय)')
 
     return (
-      <section className="clinician-card clinician-card-pad" aria-labelledby="clinician-response-sent">
-        <header className="clinician-reply-head">
+      <section id="clinician-response-card" className="clinician-card clinician-card-pad clinician-response-card" aria-labelledby="clinician-response-sent" tabIndex={-1}>
+        <header className="clinician-card-heading clinician-reply-head">
           <span className="clinician-icon-tile"><CircleCheck size={22} aria-hidden="true" /></span>
           <div>
-            <h2 id="clinician-response-sent">{complete ? 'Callback complete' : 'Reply sent'}</h2>
+            <h2 id="clinician-response-sent">{complete ? t('Callback complete', 'वापसी कॉल पूरी हुई') : t('Reply sent', 'जवाब भेजा गया')}</h2>
             <p className="clinician-muted">
-              {complete ? `${firstName}’s simulated callback is complete.` : `Your reply is ready for ${firstName}’s Hindi callback.`}
+              {complete ? t(`${firstName}’s simulated callback is complete.`, `${firstName} की डेमो वापसी कॉल पूरी हुई।`)
+                : t(`Your reply is ready for ${firstName}’s Hindi callback.`, `${firstName} को हिंदी में वापसी कॉल पर आपका जवाब दिया जाएगा।`)}
             </p>
           </div>
         </header>
         <div className="clinician-sent-reply">
-          <strong>{sentResponse.label}</strong>
-          <p>{sentResponse.message}</p>
+          <strong>{t(sentResponse.label[0], sentResponse.label[1])}</strong>
+          <p>{t(sentResponse.message[0], sentResponse.message[1])}</p>
         </div>
-        <p className="clinician-reply-note clinician-follow-up"><Check size={16} aria-hidden="true" /> Follow-up check-in · {followUp}</p>
+        <div className="clinician-follow-up">
+          <CalendarClock size={18} aria-hidden="true" />
+          <div>
+            <strong>{t('Follow-up check-in', 'अगली जाँच')}</strong>
+            {journey.followUpAt ? <time dateTime={journey.followUpAt}>{followUp}</time> : <p>{followUp}</p>}
+          </div>
+        </div>
         <button className="clinician-button clinician-reply-button" onClick={onJourney}>
-          {complete ? 'Return to patient journey' : 'Continue to callback'} <ArrowRight size={17} aria-hidden="true" />
+          {complete ? t('Return to patient journey', 'मरीज़ की देखभाल पर लौटें') : t('Continue to callback', 'वापसी कॉल पर जाएँ')} <ArrowRight size={17} aria-hidden="true" />
         </button>
       </section>
     )
   }
 
   return (
-    <section className="clinician-card clinician-card-pad" aria-labelledby="clinician-response">
-      <header className="clinician-reply-head">
+    <section id="clinician-response-card" className="clinician-card clinician-card-pad clinician-response-card" aria-labelledby="clinician-response" tabIndex={-1}>
+      <header className="clinician-card-heading clinician-reply-head">
         <span className="clinician-icon-tile"><MessageSquare size={21} aria-hidden="true" /></span>
         <div>
-          <h2 id="clinician-response">Respond to {firstName}</h2>
-          <p className="clinician-muted">Saathi will relay your reply on a Hindi callback.</p>
+          <h2 id="clinician-response">{t(`Respond to ${firstName}`, `${firstName} को जवाब दें`)}</h2>
+          <p className="clinician-muted">{t('Saathi will relay your reply on a Hindi callback.', 'साथी आपका जवाब हिंदी में वापसी कॉल पर देगा।')}</p>
         </div>
       </header>
       <form onSubmit={sendReply}>
         <fieldset className="clinician-reply-options" disabled={busy}>
-          <legend>Choose the next step</legend>
+          <legend>{t('Choose the next step', 'अगला कदम चुनें')}</legend>
           {responseOptions.map((option) => (
             <label key={option.value} className="clinician-option">
               <input type="radio" name="clinician-reply" value={option.value} checked={choice === option.value} onChange={() => setChoice(option.value)} />
               <span>
-                <strong>{option.label}</strong>
-                <small>{option.message}</small>
+                <strong>{t(option.label[0], option.label[1])}</strong>
+                <small>{t(option.message[0], option.message[1])}</small>
               </span>
             </label>
           ))}
         </fieldset>
         <button type="submit" className="clinician-button clinician-reply-button" disabled={!choice || busy}>
-          <ActionLabel action="reply">Send reply <ArrowRight size={17} aria-hidden="true" /></ActionLabel>
+          <ActionLabel action="reply">{t('Send reply', 'जवाब भेजें')} <ArrowRight size={17} aria-hidden="true" /></ActionLabel>
         </button>
-        <p className="clinician-muted clinician-reply-note clinician-check-in"><CalendarClock size={16} aria-hidden="true" /> Saathi will check in tomorrow at 5:00 PM IST.</p>
+        <p className="clinician-muted clinician-reply-note clinician-check-in"><CalendarClock size={16} aria-hidden="true" /> {t('Saathi will check in tomorrow at 5:00 PM IST.', 'साथी कल शाम 5:00 बजे (भारतीय समय) हाल पूछेगा।')}</p>
       </form>
     </section>
   )
@@ -332,6 +361,8 @@ function RecordDialog({ journey, record, onClose }: {
   record: Packet['records'][number]
   onClose: () => void
 }) {
+  const t = useText()
+  const dates = useClinicalDates()
   const { id, recipient } = journey
   const dialog = useRef<HTMLDialogElement>(null)
   const [original, setOriginal] = useState<MedicalRecord | null>(null)
@@ -358,31 +389,32 @@ function RecordDialog({ journey, record, onClose }: {
         <div className="clinician-dialog-identity">
           <span className="clinician-icon-tile"><FileText size={20} aria-hidden="true" /></span>
           <div>
-            <h2 id="clinician-original-title">{original?.title ?? record.title}</h2>
-            <p className="clinician-muted">Simulated source record · {formatRecordDate(original?.date ?? record.date)}</p>
+            <h2 id="clinician-original-title" lang="en">{original?.title ?? record.title}</h2>
+            <p className="clinician-muted">{t('Simulated source record', 'डेमो मूल रिकॉर्ड')} · {dates.record(original?.date ?? record.date)}</p>
           </div>
         </div>
-        <button type="button" className="clinician-dialog-close" aria-label="Close record" onClick={() => dialog.current?.close()}>
+        <button type="button" className="clinician-dialog-close" aria-label={t('Close record', 'रिकॉर्ड बंद करें')} onClick={() => dialog.current?.close()}>
           <X size={20} aria-hidden="true" />
         </button>
       </header>
       <div className="clinician-card-pad">
         {original ? (
-          <div className="clinician-original">
+          <div className="clinician-original" lang="en">
             <strong>{original.author}</strong>
             <ul>{original.lines.map((line) => <li key={line}>{line}</li>)}</ul>
           </div>
         ) : failed ? (
           <div>
-            <p className="clinician-error" role="alert">Couldn’t load the record.</p>
+            <p className="clinician-error" role="alert">{t('Couldn’t load the record.', 'रिकॉर्ड नहीं खुल सका।')}</p>
             <button className="clinician-button clinician-button-secondary" onClick={() => {
               setFailed(false)
               setAttempt(attempt + 1)
-            }}>Try again</button>
+            }}>{t('Try again', 'फिर कोशिश करें')}</button>
           </div>
         ) : (
           <div className="clinician-loading clinician-record-loading">
-            <Progress label="Loading source record…" hints={recordHints} />
+            <Progress label={t('Loading source record…', 'मूल रिकॉर्ड खुल रहा है…')}
+              hints={[t('Opening the original document', 'मूल दस्तावेज़ खुल रहा है'), t('Loading the record details', 'रिकॉर्ड का विवरण खुल रहा है')]} />
           </div>
         )}
       </div>

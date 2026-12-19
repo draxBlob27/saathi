@@ -18,6 +18,10 @@
   align-items: center;
 }
 
+.prescription-panel .prescription-panel-head h2 {
+  font-size: 1.48rem;
+}
+
 .prescription-action {
   display: flex;
   align-items: center;
@@ -26,9 +30,9 @@
 }
 
 .prescription-action .prescription-write {
-  border-color: #a9bdac;
-  border-radius: 0.8rem;
-  background: #fdfdf7;
+  border-color: color-mix(in srgb, var(--teal) 35%, var(--line));
+  border-radius: 0.72rem;
+  background: var(--surface, #fffefa);
   color: var(--teal, #2c624e);
 }
 
@@ -67,13 +71,13 @@
   padding: 0.7rem 0.8rem;
   border: 1px solid var(--line);
   border-radius: 0.85rem;
-  background: #fbfaf5;
+  background: var(--soft, #f6f5ef);
   text-align: start;
 }
 
 .prescription-list-button:hover {
-  border-color: #9cb3a3;
-  background: #f0f4ec;
+  border-color: color-mix(in srgb, var(--teal) 38%, var(--line));
+  background: var(--mint);
 }
 
 .prescription-list-icon {
@@ -119,6 +123,10 @@
 }
 
 .prescription-dialog {
+  --prescription-error: #923a2e;
+  --prescription-demo-surface: #f7edd9;
+  --prescription-demo-line: #e2d4b3;
+  --prescription-demo-text: #654b20;
   width: min(42rem, calc(100% - 2rem));
   max-width: 100%;
   max-height: calc(100dvh - 2rem);
@@ -126,9 +134,16 @@
   padding: 0;
   overflow: auto;
   border-radius: 1.4rem;
-  background: #fffefa;
+  background: var(--surface, #fffefa);
   color: var(--ink);
   box-shadow: 0 1.2rem 4rem #102e253d;
+}
+
+html[data-theme='dark'] .prescription-dialog {
+  --prescription-error: #ffb4a7;
+  --prescription-demo-surface: #35291c;
+  --prescription-demo-line: #614b2e;
+  --prescription-demo-text: #f2cf97;
 }
 
 .prescription-dialog::backdrop {
@@ -139,7 +154,7 @@
   justify-content: space-between;
   padding: 1.45rem clamp(1rem, 4.5vw, 1.8rem);
   border-bottom: 1px solid var(--line);
-  background: #f6f3ea;
+  background: var(--soft, #f6f5ef);
 }
 
 .prescription-dialog-head h2 {
@@ -158,7 +173,7 @@
   flex: none;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: #fffefa;
+  background: var(--surface, #fffefa);
 }
 
 .prescription-close:hover {
@@ -193,7 +208,7 @@
 }
 
 .prescription-error {
-  color: #8c362c;
+  color: var(--prescription-error);
   font-size: 0.875rem;
 }
 
@@ -201,11 +216,11 @@
 .prescription-content textarea {
   min-width: 0;
   width: 100%;
-  border: 1px solid #cbd3c7;
+  border: 1px solid color-mix(in srgb, var(--teal) 20%, var(--line));
   border-radius: 0.7rem;
   min-height: 2.8rem;
   padding: 0.67rem 0.8rem;
-  background: #fdfcf7;
+  background: var(--soft, #f6f5ef);
   color: var(--ink);
   font: inherit;
   font-size: 1rem;
@@ -225,6 +240,7 @@
 
 .prescription-content .prescription-footer {
   justify-content: flex-end;
+  flex-wrap: wrap;
   border-top: 1px solid var(--line);
   padding-top: 1.1rem;
 }
@@ -235,16 +251,16 @@
 
 .prescription-footer > button:disabled {
   opacity: 1;
-  background: #e7eee5;
-  color: #4a6254;
+  background: var(--mint);
+  color: var(--muted);
 }
 
 .prescription-sheet {
   border: 1px solid var(--line);
-  border-block-start: 3px solid #9eb2a1;
+  border-block-start: 3px solid color-mix(in srgb, var(--teal) 45%, var(--line));
   border-radius: 1rem;
   padding: clamp(1rem, 4vw, 1.85rem);
-  background: #f9f6ee;
+  background: var(--soft, #f6f5ef);
   overflow-wrap: anywhere;
 }
 
@@ -255,7 +271,7 @@
   gap: 0.75rem 1rem;
   flex-wrap: wrap;
   padding-bottom: 1rem;
-  border-bottom: 1px solid #d9dfd5;
+  border-bottom: 1px solid var(--line);
 }
 
 .prescription-sheet-head h3 {
@@ -277,10 +293,10 @@
   align-self: start;
   width: fit-content;
   padding: 0.28rem 0.65rem;
-  border: 1px solid #e2d4b3;
+  border: 1px solid var(--prescription-demo-line);
   border-radius: 2rem;
-  background: #f7edd9;
-  color: #654b20;
+  background: var(--prescription-demo-surface);
+  color: var(--prescription-demo-text);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -306,7 +322,7 @@
 
 .prescription-directions {
   margin-top: 1rem;
-  border-top: 1px solid #d9dfd5;
+  border-top: 1px solid var(--line);
 }
 
 .prescription-directions h4 {
@@ -330,9 +346,21 @@
   }
 }
 
+@media (max-width: 365px) {
+  .prescription-form-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .prescription-list-link {
+    font-size: 0;
+  }
+}
+
 @media print {
+  html:has(> body > .prescription-dialog.prescription-print[open]),
   body:has(> .prescription-dialog.prescription-print[open]) {
     background: #fff;
+    color-scheme: light;
   }
 
   body:has(> .prescription-dialog.prescription-print[open]) > :not(.prescription-dialog.prescription-print[open]) {
@@ -340,6 +368,12 @@
   }
 
   .prescription-dialog.prescription-print[open] {
+    --teal: #135d4c;
+    --muted: #414d46;
+    --line: #d9dfd5;
+    --prescription-demo-surface: #fff;
+    --prescription-demo-line: #d3c49f;
+    --prescription-demo-text: #59441e;
     position: static;
     inset: auto;
     display: block;

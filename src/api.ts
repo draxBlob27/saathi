@@ -55,7 +55,58 @@ export interface CareNotice {
   read: boolean
 }
 
+export interface HealthProfile {
+  allergies: string
+  conditions: string
+  medicines: string
+  emergencyName: string
+  emergencyPhone: string
+}
+
+export interface CheckInData {
+  id: string
+  day: string
+  at: string
+  mood: number
+  pain: number
+  sleep: number
+  appetite: number
+  mobility: number
+  note: string
+}
+
+export interface Schedule {
+  id: string
+  prescriptionId: string
+  startDate: string
+  endDate: string
+  times: string[]
+  createdAt: string
+  stoppedAt: string | null
+}
+
+export interface Dose {
+  scheduleId: string
+  dueAt: string
+  status: 'taken' | 'skipped' | 'snoozed'
+  at: string
+  snoozedUntil: string | null
+}
+
+export interface Milestone {
+  id: string
+  journeyId: string
+  kind: 'report' | 'grant' | 'decline' | 'return' | 'reply' | 'finish'
+  at: string
+  detail: string
+}
+
 export interface Journey {
+  profile: HealthProfile
+  checkIns: CheckInData[]
+  schedules: Schedule[]
+  doses: Dose[]
+  milestones: Milestone[]
   patient: Patient
   doctor: Doctor
   caretaker: Caretaker | null
@@ -94,6 +145,11 @@ export interface Packet {
 }
 
 export type Action =
+  | { action: 'profile', profile: HealthProfile }
+  | { action: 'checkin', checkIn: Omit<CheckInData, 'id' | 'day' | 'at'> }
+  | { action: 'schedule', schedule: Omit<Schedule, 'id' | 'createdAt' | 'stoppedAt'> }
+  | { action: 'stop', scheduleId: string }
+  | { action: 'dose', scheduleId: string, dueAt: string, status: Dose['status'] }
   | { action: 'patient', patient: Omit<Patient, 'demo'> }
   | { action: 'doctor', doctor: Omit<Doctor, 'demo'> }
   | { action: 'caretaker', caretaker: Caretaker | null }
