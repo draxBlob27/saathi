@@ -22,6 +22,13 @@ The lead delegates to the specialists needed for the current task. Stay within
 the session's concurrency limit (currently one lead and six workers). Rotate
 roles as work finishes. Workers report to the lead and leave delegation to it.
 
+For deployment and testing, use `gpt-6.2-sol` at `high` effort for every
+subagent, including QA, UX, security checks, diagnostics and cleanup. This
+overrides the role defaults and routing rules below. Keep the same setting
+on retries. If it is unavailable, have the lead handle the work directly.
+
+Use these role defaults for project implementation, ideation and research.
+
 | Role | Preferred model | Effort | Responsibility |
 | --- | --- | --- | --- |
 | Chief architect | gpt-6.3-astra | ultra | Scope, architecture, integration |
@@ -52,10 +59,11 @@ while access is pending.
   Keep a slot available for independent review when a feature is ready.
 - Hand work back to the relevant specialist when it requires design judgment,
   changes permissions or consent, or exceeds the original brief.
-- For a specialist starting at high, escalate to xhigh if distinct attempts
-  fail or a cross-component decision remains unresolved. Use ultra if xhigh
-  still leaves a concrete blocker. Pass along the failing case, evidence and
-  attempted fixes. Return to the default effort for the next task.
+- During implementation, ideation or research, escalate from high to xhigh
+  if distinct attempts fail or a cross-component decision remains unresolved.
+  Use ultra if xhigh still leaves a concrete blocker. Pass along the failing
+  case, evidence and attempted fixes. Return to the default effort for the
+  next task.
 
 ## Independent feature review
 
