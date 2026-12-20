@@ -13,7 +13,8 @@ export type CareProps = {
 
 type Profile = Extract<Action, { action: 'patient' | 'doctor' }>
 
-export function CareSetup({ journey, busy, act, caretaker, done, reset, inCall }: CareProps & {
+export function CareSetup({ restricted = false, journey, busy, act, caretaker, done, reset, inCall }: CareProps & {
+  restricted?: boolean
   caretaker: () => void
   done: () => void
   reset: () => void
@@ -60,7 +61,8 @@ export function CareSetup({ journey, busy, act, caretaker, done, reset, inCall }
   }
 
   if (step === 'choose') return <>
-    <p>{t('Set up one patient and their care team in this browser. Use fictional details only.',
+    <p>{restricted ? t('These are fictional profiles. Editing names does not change which accounts have access. Ask your administrator to change care team membership.',
+      'ये काल्पनिक प्रोफ़ाइल हैं। नाम बदलने से खातों की पहुँच नहीं बदलती। टीम की सदस्यता बदलने के लिए व्यवस्थापक से संपर्क करें।') : t('Set up one patient and their care team in this browser. Use fictional details only.',
       'इस ब्राउज़र में एक मरीज़ और उनकी देखभाल टीम जोड़ें। सिर्फ काल्पनिक जानकारी भरें।')}</p>
     {editable ? <>
       <button className="option role-option" onClick={() => setStep('patient')}>

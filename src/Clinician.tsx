@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   ArrowLeft, ArrowRight, CalendarClock, ChevronDown, CircleCheck, ClipboardList, FileText,
-  LockKeyhole, MessageSquare, ShieldCheck, Stethoscope, TriangleAlert, X,
+  LockKeyhole, MessageSquare, PencilLine, ShieldCheck, Stethoscope, TriangleAlert, X,
 } from 'lucide-react'
 import { getPacket, getRecord } from './api'
 import type { Journey, MedicalRecord, Packet, PrescriptionInput, Reply } from './api'
@@ -42,13 +42,14 @@ type ClinicianProps = {
   onPrescribe: (input: PrescriptionInput) => Promise<boolean>
   onJourney: () => void
   busy: boolean
+  restricted?: boolean
 }
 
 type RequestContentProps = ClinicianProps & { packet: Packet }
 
 export default function Clinician(props: ClinicianProps) {
   const t = useText()
-  const { journey, onJourney } = props
+  const { journey, onJourney, restricted } = props
   const canReview = (journey.stage === 'review' || journey.stage === 'replied' || journey.stage === 'complete')
     && (journey.recipient === 'primary' || (journey.recipient === 'covering' && journey.consent === 'granted'))
   const declined = journey.consent === 'declined'
@@ -57,7 +58,7 @@ export default function Clinician(props: ClinicianProps) {
     <div className="clinician-view">
       <header className="clinician-page-head">
         <h1>{t('Clinician workspace', 'चिकित्सक कार्यक्षेत्र')}</h1>
-        <span className="clinician-pill clinician-pill-neutral"><Stethoscope size={15} aria-hidden="true" /> {t('Simulated clinician', 'डेमो चिकित्सक')}</span>
+        <span className="clinician-pill clinician-pill-neutral"><Stethoscope size={15} aria-hidden="true" /> {restricted ? t('Clinician access', 'चिकित्सक की पहुँच') : t('Simulated clinician', 'डेमो चिकित्सक')}</span>
       </header>
 
       {canReview ? (
@@ -68,12 +69,16 @@ export default function Clinician(props: ClinicianProps) {
           <h2>{declined ? t('Sharing was declined', 'साझा करने की अनुमति नहीं मिली') : t('No handoff to review yet', 'समीक्षा के लिए अभी कोई अनुरोध नहीं है')}</h2>
           <p className="clinician-muted">
             {declined
-              ? t(`The patient’s records are private. The request remains open with ${journey.doctor.name}.`, `मरीज़ के रिकॉर्ड निजी हैं। अनुरोध अभी ${journey.doctor.name} के पास खुला है।`)
+              ? restricted
+                ? t('The patient’s records are private. The request remains open with the regular doctor.', 'मरीज़ के रिकॉर्ड निजी हैं। अनुरोध नियमित डॉक्टर के पास खुला है।')
+                : t(`The patient’s records are private. The request remains open with ${journey.doctor.name}.`, `मरीज़ के रिकॉर्ड निजी हैं। अनुरोध अभी ${journey.doctor.name} के पास खुला है।`)
               : t('A request will appear here after Saathi reaches the regular doctor or the patient agrees to share it with a covering clinician.', 'नियमित डॉक्टर से संपर्क होने पर या मरीज़ की अनुमति से किसी वैकल्पिक डॉक्टर को भेजने पर अनुरोध यहाँ दिखेगा।')}
           </p>
-          <button className="clinician-button clinician-button-secondary" onClick={onJourney}>
-            <ArrowLeft size={16} aria-hidden="true" /> {t('Return to patient journey', 'मरीज़ की देखभाल पर लौटें')}
-          </button>
+          {!restricted && (
+            <button className="clinician-button clinician-button-secondary" onClick={onJourney}>
+              <ArrowLeft size={16} aria-hidden="true" /> {t('Return to patient journey', 'मरीज़ की देखभाल पर लौटें')}
+            </button>
+          )}
         </section>
       )}
     </div>
@@ -130,6 +135,32 @@ function Portrait({ name, image, className = '' }: { name: string, image?: strin
   return <span className={classes} aria-hidden="true">{initials}</span>
 }
 
+function SummaryProvenance({ assistance, hasRecords }: { assistance: Packet['assistance']; hasRecords: boolean }) {
+  const t = useText()
+  if (!assistance) return null
+
+  const fallback = assistance === 'fallback'
+  const bedrock = assistance === 'bedrock'
+  const Icon = fallback ? TriangleAlert : bedrock ? PencilLine : FileText
+  const label = fallback ? t('Local fallback summary', 'सर्वर पर तैयार वैकल्पिक सारांश')
+    : bedrock ? t('Amazon Bedrock draft', 'Amazon Bedrock का मसौदा')
+      : t('Locally prepared summary', 'सर्वर पर तैयार सारांश')
+  const review = hasRecords
+    ? t('Verify the draft against the call transcript and source records before replying.', 'जवाब देने से पहले कॉल में कही गई बात और मूल रिकॉर्ड से मसौदे की पुष्टि करें।')
+    : t('Verify the draft against the call transcript before replying.', 'जवाब देने से पहले कॉल में कही गई बात से मसौदे की पुष्टि करें।')
+
+  return (
+    <aside className="clinician-provenance" data-assistance={assistance} aria-label={t('Summary source', 'सारांश का स्रोत')}>
+      <span className="clinician-provenance-icon"><Icon size={18} aria-hidden="true" /></span>
+      <div>
+        <h3>{label}</h3>
+        {bedrock && <p>{review}</p>}
+        {fallback && <p>{t('A Bedrock draft was unavailable. The handoff uses the server-prepared summary.', 'Bedrock का मसौदा उपलब्ध नहीं था। इस अनुरोध में सर्वर पर तैयार सारांश इस्तेमाल हुआ।')}</p>}
+      </div>
+    </aside>
+  )
+}
+
 function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
   const t = useText()
   const dates = useClinicalDates()
@@ -181,6 +212,7 @@ function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
                 <h2 id="clinician-change">{journey.customReport ? t('Patient report', 'मरीज़ की रिपोर्ट') : t('What changed', 'क्या बदला')}</h2>
               </div>
             </header>
+            <SummaryProvenance assistance={packet.assistance} hasRecords={packet.records.length > 0} />
             <p className="clinician-summary" lang="en">{packet.summary}</p>
             {packet.transcript.trim() && (
               <details className="clinician-transcript" open={journey.customReport}>
@@ -279,7 +311,7 @@ function RequestContent({ journey, packet, ...actions }: RequestContentProps) {
   )
 }
 
-function ResponseCard({ journey, onReply, onJourney, busy }: ClinicianProps) {
+function ResponseCard({ journey, onReply, onJourney, busy, restricted }: ClinicianProps) {
   const t = useText()
   const dates = useClinicalDates()
   const [choice, setChoice] = useState<Reply | null>(null)
@@ -318,9 +350,11 @@ function ResponseCard({ journey, onReply, onJourney, busy }: ClinicianProps) {
             {journey.followUpAt ? <time dateTime={journey.followUpAt}>{followUp}</time> : <p>{followUp}</p>}
           </div>
         </div>
-        <button className="clinician-button clinician-reply-button" onClick={onJourney}>
-          {complete ? t('Return to patient journey', 'मरीज़ की देखभाल पर लौटें') : t('Continue to callback', 'वापसी कॉल पर जाएँ')} <ArrowRight size={17} aria-hidden="true" />
-        </button>
+        {!restricted && (
+          <button className="clinician-button clinician-reply-button" onClick={onJourney}>
+            {complete ? t('Return to patient journey', 'मरीज़ की देखभाल पर लौटें') : t('Continue to callback', 'वापसी कॉल पर जाएँ')} <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        )}
       </section>
     )
   }

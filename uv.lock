@@ -1103,7 +1103,10 @@ name = "saathi"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "boto3" },
     { name = "fastapi" },
+    { name = "httpx" },
+    { name = "pyjwt", extra = ["crypto"] },
     { name = "strands-agents" },
     { name = "uvicorn" },
 ]
@@ -1117,25 +1120,24 @@ speech = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "pytest" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "boto3", specifier = ">=1.35,<2" },
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "faster-whisper", marker = "extra == 'speech'", specifier = "==1.2.1" },
+    { name = "httpx", specifier = ">=0.28,<1" },
     { name = "numpy", marker = "extra == 'speech'", specifier = ">=2,<3" },
+    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10,<3" },
     { name = "strands-agents", specifier = ">=1.25,<2" },
     { name = "uvicorn", specifier = ">=0.34,<1" },
 ]
 provides-extras = ["speech"]
 
 [package.metadata.requires-dev]
-dev = [
-    { name = "httpx", specifier = ">=0.28,<1" },
-    { name = "pytest", specifier = ">=8,<10" },
-]
+dev = [{ name = "pytest", specifier = ">=8,<10" }]
 
 [[package]]
 name = "sse-starlette"

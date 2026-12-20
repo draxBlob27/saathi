@@ -20,6 +20,7 @@ export interface Caretaker {
   relationship: string
   daily: boolean
   emergency: boolean
+  external?: boolean
 }
 
 export interface Reading {
@@ -124,7 +125,14 @@ export interface Journey {
   reply: Reply | null
   followUpAt: string | null
   events: { title: string, detail: string, at: string }[]
-  trace: { name: string, durationMs: number }[]
+  trace: {
+    name: string
+    durationMs: number
+    id?: string
+    dependsOn?: string[]
+    detail?: string
+    status?: 'complete' | 'fallback'
+  }[]
 }
 
 export interface MedicalRecord {
@@ -136,6 +144,7 @@ export interface MedicalRecord {
 }
 
 export interface Packet {
+  assistance?: 'local' | 'bedrock' | 'fallback'
   summary: string
   transcript: string
   translation: string
@@ -156,14 +165,26 @@ export type Action =
   | { action: 'daily' | 'emergency' | 'read' | 'restore' | 'disconnect' }
   | { action: 'sync', reading: Reading }
   | { action: 'prescribe', prescription: PrescriptionInput }
-  | { action: 'report', doctorAvailable: boolean, transcript?: string }
+  | { action: 'report', doctorAvailable: boolean, transcript?: string, bedrock?: boolean }
   | { action: 'grant' | 'decline' | 'return' | 'reset' }
   | { action: 'finish', captionOnly: boolean }
   | { action: 'reply', reply: Reply }
 
+let view = ''
+export function setSessionView(marker: string) {
+  view = marker
+}
+
+export function viewHeaders(): Record<string, string> {
+  return view ? { 'X-Saathi-View': view } : {}
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   // Give a stalled request a way out. Never automatically retry a write.
-  const response = await fetch('/api/' + path, { signal: AbortSignal.timeout?.(60_000), ...init })
+  const headers = new Headers(init?.headers)
+  if (view) headers.set('X-Saathi-View', view)
+  const response = await fetch('/api/' + path, { signal: AbortSignal.timeout?.(60_000), ...init, headers })
+  if (response.status === 401) window.dispatchEvent(new Event('saathi:expired'))
   if (!response.ok) {
     const reason = await response.json().catch(() => null)
     throw new Error(typeof reason?.detail === 'string' ? reason.detail : 'Could not reach Saathi. Please try again.')
@@ -171,6 +192,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json()
 }
 
+export type Role = 'patient' | 'primary' | 'covering' | 'caretaker'
+export type Session = { enabled: boolean, role: Role | null, view: string }
+export type Capabilities = { bedrock: boolean, external: boolean }
+export async function getSession(): Promise<Session> {
+  const response = await fetch('/api/auth/me', { cache: 'no-store', signal: AbortSignal.timeout?.(12_000) })
+  if (!response.ok) throw new Error('Could not check sign-in')
+  const account = await response.json()
+  return { ...account, view: response.headers.get('X-Saathi-View') || '' }
+}
+export const getCapabilities = () => request<Capabilities>('capabilities')
 export const getJourney = () => request<Journey>('journey')
 export const getFeatures = () => request<{ speech: boolean }>('features')
 

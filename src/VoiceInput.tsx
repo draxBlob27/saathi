@@ -1,3 +1,4 @@
+import { viewHeaders } from './api'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, Mic, RotateCcw, Square } from 'lucide-react'
 import { Progress } from './Progress'
@@ -133,7 +134,7 @@ export default function VoiceInput({ journeyId, patientName, doctorName, busy, o
 
       const response = await fetch(`/api/transcribe?${new URLSearchParams({ id: journeyId })}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/octet-stream' },
+        headers: { ...viewHeaders(), 'Content-Type': 'application/octet-stream' },
         body: pcm,
         signal,
       })

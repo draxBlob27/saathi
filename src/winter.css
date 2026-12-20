@@ -1,0 +1,204 @@
+.winter-mornings {
+  --winter-line: #dce8e2;
+  --winter-panel: #f5f9f6;
+  --winter-label: #e5f0eb;
+  margin-top: 19px;
+  padding: 17px;
+  border: 1px solid var(--winter-line);
+  border-radius: 18px;
+  background: var(--winter-panel);
+}
+.winter-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  margin-bottom: 13px;
+}
+.winter-header h3 { font: 560 1.375rem/1.25 var(--serif); letter-spacing: -.04em }
+.winter-header p { margin-top: 3px; font-size: .84375rem }
+.winter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: var(--winter-label);
+  color: var(--teal);
+  font-size: .6875rem;
+  font-weight: 680;
+  line-height: 1.4;
+}
+.winter-days {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.winter-day {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 95px;
+  gap: 4px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--day-line);
+  background: linear-gradient(110deg, var(--day-mist), var(--day-sky));
+  color: var(--day-ink);
+  text-align: start;
+}
+.winter-day.fog {
+  --day-mist: #f1f7f8;
+  --day-sky: #d5e5eb;
+  --day-line: #ccdde2;
+  --day-ink: #25485a;
+  --scene-halo: #fbfffc6e;
+  --scene-sun: #f9fffd;
+  --scene-ridge: #9bb8c6;
+  --scene-slope: #618395;
+  --scene-pine: #516d7a;
+  --scene-mist: #e4f0f27d;
+}
+.winter-day.dawn {
+  --day-mist: #fff8ed;
+  --day-sky: #f7e2be;
+  --day-line: #ead9bc;
+  --day-ink: #5e4326;
+  --scene-halo: #fff4ca8f;
+  --scene-sun: #f8c875;
+  --scene-ridge: #bfc39e;
+  --scene-slope: #718e71;
+  --scene-pine: #526e54;
+  --scene-mist: #f2e4b875;
+  --scene-house: #f8e9c1;
+  --scene-roof: #866851;
+  --scene-window: #8d603c;
+}
+.winter-day:hover { border-color: var(--day-ink) }
+.winter-day[aria-pressed=true] { border-color: var(--day-ink); box-shadow: inset 0 0 0 1px var(--day-ink) }
+.winter-day:focus-visible, .winter-call:focus-visible { outline: 3px solid #b2690d; outline-offset: 3px }
+.winter-day-label { font-size: .8125rem; font-weight: 700; line-height: 1.2 }
+.winter-reading { display: flex; flex-wrap: wrap; column-gap: 4px; align-items: baseline; line-height: 1.1; color: var(--day-ink) }
+.winter-reading > * { white-space: nowrap }
+.winter-reading strong { font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 680; letter-spacing: -.055em }
+.winter-reading > span { font-size: .75rem; font-weight: 630 }
+.winter-selected {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  color: var(--day-mist);
+  background: var(--day-ink);
+}
+.winter-landscape {
+  position: absolute;
+  z-index: -1;
+  bottom: 1px;
+  right: 1px;
+  width: min(78%, 195px);
+  height: calc(100% - 2px);
+  border-radius: 0 10px 10px 0;
+  mask-image: linear-gradient(90deg, transparent, #000 52%);
+}
+.winter-sun-halo { fill: var(--scene-halo) }
+.winter-sun { fill: var(--scene-sun) }
+.winter-ridge { fill: var(--scene-ridge) }
+.winter-slope { fill: var(--scene-slope) }
+.winter-pine { fill: var(--scene-pine) }
+.winter-mist { fill: none; stroke: var(--scene-mist); stroke-width: 3.5; stroke-linecap: round }
+.winter-house { fill: var(--scene-house) }
+.winter-roof { fill: var(--scene-roof) }
+.winter-window { fill: var(--scene-window) }
+.winter-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 13px;
+}
+.winter-detail { display: flex; flex: 1 1 230px; gap: 9px; align-items: start }
+.winter-detail h4 { font-size: .875rem; font-weight: 700; line-height: 1.4 }
+.winter-detail p { margin-top: 1px; font-size: .8125rem }
+.winter-message-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--winter-label);
+  color: var(--teal);
+}
+.winter-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: auto;
+  border-radius: 8px;
+  color: var(--teal);
+  font-size: .8125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.winter-call:hover { text-decoration: underline; text-underline-offset: 3px }
+#patient-call { scroll-margin-top: 16px }
+html[data-theme=dark] .winter-mornings {
+  --winter-line: #3b564e;
+  --winter-panel: #203a34;
+  --winter-label: #2b4b42;
+}
+html[data-theme=dark] .winter-day.fog {
+  --day-mist: #20323d;
+  --day-sky: #2e4a5a;
+  --day-line: #526f7c;
+  --day-ink: #e2f4fc;
+  --scene-halo: #bedee933;
+  --scene-sun: #b5ced4;
+  --scene-ridge: #577582;
+  --scene-slope: #405364;
+  --scene-pine: #2a3b47;
+  --scene-mist: #c1dbe454;
+}
+html[data-theme=dark] .winter-day.dawn {
+  --day-mist: #342c22;
+  --day-sky: #5b4934;
+  --day-line: #7f6346;
+  --day-ink: #ffedcf;
+  --scene-halo: #f7bb5e35;
+  --scene-sun: #e7af67;
+  --scene-ridge: #666f53;
+  --scene-slope: #435a4c;
+  --scene-pine: #293d35;
+  --scene-mist: #d1c49d75;
+}
+html[data-theme=dark] :is(.winter-day, .winter-call):focus-visible { outline-color: #ffc574 }
+html[data-contrast=true] .winter-mornings { --winter-line: var(--line) }
+html[data-contrast=true] .winter-label { border-color: currentColor }
+html[data-contrast=true] .winter-day[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--day-ink) }
+html[data-contrast=true] .winter-call { text-decoration: underline; text-underline-offset: 3px }
+html[lang=hi] .winter-header h3 { line-height: 1.4 }
+
+@media (max-width: 550px) {
+  .winter-mornings { padding: 12px }
+  .winter-header h3 { font-size: 1.25rem }
+  .winter-days { gap: 7px }
+  .winter-day { padding-inline: 9px }
+  .winter-landscape { width: 86%; mask-image: linear-gradient(90deg, transparent 8%, #000 73%) }
+  .winter-call { margin-left: 39px; min-height: 44px }
+}
+@media (forced-colors: active) {
+  .winter-day[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -3px }
+  .winter-selected { color: HighlightText; background: Highlight; forced-color-adjust: none }
+}

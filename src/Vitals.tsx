@@ -36,18 +36,19 @@ const sources: Record<Reading['source'], readonly [string, string]> = {
 
 export function dailyValues(readings: Reading[], metric: Metric, days: number, language: keyof typeof chartDates = 'en') {
   // Readings arrive newest first. Keep the last measurement of each day in India.
-  const values = new Map<string, number>()
+  const lastReading = new Map<string, Reading>()
   for (const reading of readings) {
     const day = calendarDay.format(new Date(reading.measuredAt))
-    const value = reading[metric.field]
-    if (value !== null && !values.has(day)) values.set(day, value)
+    if (reading[metric.field] !== null && !lastReading.has(day)) lastReading.set(day, reading)
   }
   const now = Date.now()
   const labels = chartDates[language]
   return Array.from({ length: days }, (_, i) => {
     const date = now - (days - 1 - i) * 86400000
+    const reading = lastReading.get(calendarDay.format(date))
     return {
-      value: values.get(calendarDay.format(date)),
+      value: reading?.[metric.field] ?? undefined,
+      source: reading?.source,
       label: i === days - 1 ? labels.today : labels.weekday.format(date),
       date: labels.date.format(date),
     }

@@ -7,11 +7,26 @@ import { ActionLabel } from './Progress'
 import type { CareProps } from './CareSetup'
 import './caretaker.css'
 
-export function CaretakerForm({ journey, act, busy, onSaved }: CareProps & { onSaved: () => void }) {
+function matchingIdentity(value: string, previous: string) {
+  const normalize = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase()
+  return normalize(value) === normalize(previous)
+}
+
+export function CaretakerForm({ restricted = false, journey, act, busy, onSaved, externalAvailable = false }: CareProps & {
+  onSaved: () => void
+  restricted?: boolean
+  externalAvailable?: boolean
+}) {
   const t = useText()
   const { caretaker, patient } = journey
+  const [name, setName] = useState(caretaker?.name ?? '')
+  const [relationship, setRelationship] = useState(caretaker?.relationship ?? '')
+  const [sendExternally, setSendExternally] = useState(caretaker?.external ?? false)
   const [removing, setRemoving] = useState(false)
   const [error, setError] = useState<'identity' | 'updates' | null>(null)
+  const replacing = !!caretaker && (
+    !matchingIdentity(name, caretaker.name) || !matchingIdentity(relationship, caretaker.relationship)
+  )
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -20,10 +35,11 @@ export function CaretakerForm({ journey, act, busy, onSaved }: CareProps & { onS
     const relationship = String(data.get('relationship')).trim()
     const daily = data.has('daily')
     const emergency = data.has('emergency')
+    const external = externalAvailable && !replacing && data.has('external')
     if (!name || !relationship) return setError('identity')
     if (!daily && !emergency) return setError('updates')
     setError(null)
-    if (await act({ action: 'caretaker', caretaker: { name, relationship, daily, emergency } })) onSaved()
+    if (await act({ action: 'caretaker', caretaker: { name, relationship, daily, emergency, external } })) onSaved()
   }
 
   if (removing) return <>
@@ -37,9 +53,10 @@ export function CaretakerForm({ journey, act, busy, onSaved }: CareProps & { onS
   </>
 
   return <form className="setup-form" autoComplete="off" onSubmit={save}>
-    <p>{t(`Choose what ${patient.name} shares with one caretaker. Use fictional details. Notifications stay in this browser’s demo inbox.`, `चुनें कि ${patient.name} एक देखभालकर्ता के साथ क्या साझा करें। काल्पनिक जानकारी भरें। सूचनाएँ इसी ब्राउज़र के डेमो इनबॉक्स में रहेंगी।`)}</p>
-    <label>{t('Caretaker name', 'देखभालकर्ता का नाम')}<input required name="name" defaultValue={caretaker?.name} maxLength={80}/></label>
-    <label>{t('Relationship to patient', 'मरीज़ से रिश्ता')}<input required name="relationship" defaultValue={caretaker?.relationship} maxLength={50} placeholder={t('e.g. Daughter', 'जैसे, बेटी')}/></label>
+    <p>{restricted ? t('All caretaker accounts assigned to this team can see shared updates. The name here is a label. To change who has access, stop sharing and ask the administrator to update the accounts before sharing again.',
+      'इस टीम के सभी देखभालकर्ता खाते साझा किए गए अपडेट देख सकते हैं। नाम बदलने से पहुँच नहीं बदलती। व्यक्ति बदलने के लिए पहले साझा करना रोकें और व्यवस्थापक से खाते बदलवाएँ।') : t(`Choose what ${patient.name} shares in the caretaker inbox.`, `चुनें कि ${patient.name} देखभालकर्ता के इनबॉक्स में क्या साझा करें।`)}</p>
+    <label>{t('Caretaker name', 'देखभालकर्ता का नाम')}<input required name="name" value={name} onChange={event => setName(event.target.value)} maxLength={80}/></label>
+    <label>{t('Relationship to patient', 'मरीज़ से रिश्ता')}<input required name="relationship" value={relationship} onChange={event => setRelationship(event.target.value)} maxLength={50} placeholder={t('e.g. Daughter', 'जैसे, बेटी')}/></label>
     <label className="sharing-choice">
       <input name="daily" type="checkbox" defaultChecked={caretaker?.daily}/>
       <span>{t('Daily report', 'दैनिक रिपोर्ट')}<small>{t('Share care call status and latest wearable readings on enrolment, then daily at 9 AM IST.', 'जोड़ते समय और फिर रोज़ सुबह 9 बजे (भारतीय समय) कॉल की स्थिति और डिवाइस की सबसे हाल की रीडिंग साझा करें।')}</small></span>
@@ -48,7 +65,15 @@ export function CaretakerForm({ journey, act, busy, onSaved }: CareProps & { onS
       <input name="emergency" type="checkbox" defaultChecked={caretaker?.emergency}/>
       <span>{t('Emergency alerts', 'आपात अलर्ट')}<small>{t('Allow the patient to send an urgent check-in request. This never calls emergency services.', 'मरीज़ को तुरंत हाल पूछने का अनुरोध भेजने दें। इससे आपातकालीन सेवाओं को कॉल नहीं जाता।')}</small></span>
     </label>
-    {caretaker && <small>{t('Changing the name or relationship replaces the caretaker and clears the inbox. Turning off an update removes those messages.', 'नाम या रिश्ता बदलने से देखभालकर्ता बदल जाएगा और इनबॉक्स खाली हो जाएगा। कोई अपडेट बंद करने पर उससे जुड़े संदेश हट जाएँगे।')}</small>}
+    {externalAvailable && <label className="sharing-choice">
+      <input name="external" type="checkbox" checked={!replacing && sendExternally}
+        onChange={event => setSendExternally(event.target.checked)} disabled={replacing}/>
+      <span>{t('External notifications', 'ऐप के बाहर सूचनाएँ')}<small>{replacing
+        ? t('Save the new caretaker before enabling external notifications.', 'बाहरी सूचनाएँ चालू करने से पहले नए देखभालकर्ता को सहेजें।')
+        : t('Send a sign-in reminder to all confirmed subscribers on this team’s Amazon SNS topic. Details stay in Saathi.', 'इस टीम के Amazon SNS विषय के सभी पुष्टि किए हुए सदस्यों को साइन इन करने की सूचना भेजें। पूरी जानकारी साथी में रहेगी।')}</small></span>
+    </label>}
+    {caretaker && <small>{restricted ? t('Changing the display name or relationship clears the inbox and disables external notifications. Existing accounts keep access to new shared updates.',
+      'नाम या रिश्ता बदलने से इनबॉक्स खाली हो जाता है और बाहरी सूचनाएँ बंद हो जाती हैं। नए साझा अपडेट मौजूदा खातों को दिखाई देंगे।') : t('Changing the name or relationship replaces the caretaker and clears the inbox. Turning off an update removes those messages.', 'नाम या रिश्ता बदलने से देखभालकर्ता बदल जाएगा और इनबॉक्स खाली हो जाएगा। कोई अपडेट बंद करने पर उससे जुड़े संदेश हट जाएँगे।')}</small>}
     {error && <div role="alert" className="error">{error === 'identity'
       ? t('Enter a name and relationship.', 'नाम और रिश्ता भरें।')
       : t('Choose at least one type of update or cancel setup.', 'कम से कम एक तरह का अपडेट चुनें या सेटअप रद्द करें।')}</div>}
@@ -59,8 +84,8 @@ export function CaretakerForm({ journey, act, busy, onSaved }: CareProps & { onS
   </form>
 }
 
-export function CaretakerInbox({ journey, act, busy, manage, back }: CareProps & {
-  manage: () => void, back: () => void
+export function CaretakerInbox({ journey, act, busy, manage, back, restricted = false }: CareProps & {
+  manage: () => void, back: () => void, restricted?: boolean
 }) {
   const t = useText()
   const { caretaker, notifications, patient } = journey
@@ -71,13 +96,15 @@ export function CaretakerInbox({ journey, act, busy, manage, back }: CareProps &
   return <div className="caretaker-page">
     <header className="caretaker-page-head">
       <h1>{t('Caretaker inbox', 'देखभालकर्ता का इनबॉक्स')}</h1>
-      <button className="link" onClick={back}><ArrowLeft size={16} aria-hidden="true" />{t('Return to care journey', 'देखभाल पर लौटें')}</button>
+      {!restricted && <button className="link" onClick={back}><ArrowLeft size={16} aria-hidden="true" />{t('Return to care journey', 'देखभाल पर लौटें')}</button>}
     </header>
     {!caretaker ? <section className="caretaker-card caretaker-empty">
       <span className="caretaker-icon"><HeartHandshake size={27} aria-hidden="true" /></span>
-      <h2>{t(`Add a caretaker for ${patient.name}`, `${patient.name} के लिए देखभालकर्ता जोड़ें`)}</h2>
-      <p>{t('Share daily health reports, emergency check-in requests or both. Try the caretaker’s view in this browser.', 'दैनिक स्वास्थ्य रिपोर्ट, तुरंत हाल पूछने के अनुरोध या दोनों साझा करें। देखभालकर्ता का डेमो इनबॉक्स इसी ब्राउज़र में खुलता है।')}</p>
-      <button className="primary" disabled={busy} onClick={manage}><UserRoundPlus size={17} aria-hidden="true" />{t('Add caretaker', 'देखभालकर्ता जोड़ें')}</button>
+      {restricted ? <h2>{t('No updates are shared yet', 'अभी कोई अपडेट साझा नहीं हुआ है')}</h2> : <>
+        <h2>{t(`Add a caretaker for ${patient.name}`, `${patient.name} के लिए देखभालकर्ता जोड़ें`)}</h2>
+        <p>{t('Share daily health reports, emergency check-in requests or both.', 'दैनिक स्वास्थ्य रिपोर्ट, तुरंत हाल पूछने के अनुरोध या दोनों साझा करें।')}</p>
+        <button className="primary" disabled={busy} onClick={manage}><UserRoundPlus size={17} aria-hidden="true" />{t('Add caretaker', 'देखभालकर्ता जोड़ें')}</button>
+      </>}
     </section> : <>
       <div className="caretaker-overview">
         <div className="caretaker-overview-status">
@@ -109,8 +136,8 @@ export function CaretakerInbox({ journey, act, busy, manage, back }: CareProps &
             <div><dt><CalendarDays size={17} aria-hidden="true" />{t('Daily report', 'दैनिक रिपोर्ट')}</dt><dd>{caretaker.daily ? t('9 AM IST', 'सुबह 9 बजे IST') : t('Off', 'बंद')}</dd></div>
             <div><dt><Siren size={17} aria-hidden="true" />{t('Emergency alerts', 'आपात अलर्ट')}</dt><dd>{caretaker.emergency ? t('On', 'चालू') : t('Off', 'बंद')}</dd></div>
           </dl>
-          <button className="outline caretaker-manage" disabled={busy} onClick={manage}><Settings2 size={17} aria-hidden="true" />{t('Manage sharing', 'साझा करने की सेटिंग')}</button>
-          <p className="caretaker-demo-note"><ShieldCheck size={16} aria-hidden="true" />{t('Demo inbox only. No calls or texts are sent.', 'यह डेमो इनबॉक्स है। कोई कॉल या संदेश नहीं भेजा जाता।')}</p>
+          {!restricted && <button className="outline caretaker-manage" disabled={busy} onClick={manage}><Settings2 size={17} aria-hidden="true" />{t('Manage sharing', 'साझा करने की सेटिंग')}</button>}
+          {caretaker.external && <p className="caretaker-demo-note"><ShieldCheck size={16} aria-hidden="true" />{t('External notifications are on. Details stay in the inbox.', 'बाहरी सूचनाएँ चालू हैं। पूरी जानकारी इनबॉक्स में रहती है।')}</p>}
         </aside>
       </div>
     </>}
@@ -141,7 +168,6 @@ function NoticeGroup({ kind, notices }: { kind: CareNotice['kind'], notices: Car
       </li>)}
     </ul> : <div className="caretaker-notices-empty">
       <p>{emergency ? t('No emergency alerts yet.', 'अभी कोई आपात अलर्ट नहीं है।') : t('No daily reports yet.', 'अभी कोई दैनिक रिपोर्ट नहीं है।')}</p>
-      {emergency && <p>{t('Demo check-in requests sent from the care journey appear here.', 'देखभाल पेज से भेजे गए डेमो अनुरोध यहाँ दिखेंगे।')}</p>}
     </div>}
   </section>
 }

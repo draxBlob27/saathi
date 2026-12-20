@@ -52,6 +52,7 @@ class Caretaker(BaseModel):
     relationship: Relationship
     daily: bool
     emergency: bool
+    external: bool = False
 
     def identity(self) -> tuple[str, str]:
         name = " ".join(self.name.casefold().split())
@@ -103,6 +104,8 @@ def set_caretaker(journey: Journey, caretaker: Caretaker | None) -> None:
     if changed_identity:
         journey.notifications.clear()
         journey.lastDailyOn = None
+        if previous is not None and caretaker is not None:
+            caretaker.external = False
     elif caretaker is not None:
         journey.notifications = [
             item for item in journey.notifications
@@ -162,7 +165,7 @@ def send_emergency(journey: Journey) -> bool:
             kind="emergency",
             at=datetime.now(UTC),
             title="Emergency check-in requested",
-            detail=f"{journey.patient.name} requested an urgent check-in in the demo.",
+            detail=f"{journey.patient.name} requested an urgent check-in.",
         ),
     )
     return True
@@ -172,5 +175,5 @@ def add_notification(journey: Journey, notification: Notification) -> None:
     journey.notifications = [notification, *journey.notifications[:INBOX_LIMIT - 1]]
     title = "Daily summary delivered" if notification.kind == "daily" else "Emergency alert delivered"
     journey.add_event(
-        title, "A notification was delivered to the simulated caretaker inbox.", at=notification.at
+        title, "A notification is available in the caretaker inbox.", at=notification.at
     )

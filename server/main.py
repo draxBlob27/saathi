@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from server import store
+from server import access, bedrock, delivery, identity, store
 from server.handoff import get_record
 from server.journey import (
     Action,
@@ -54,31 +54,85 @@ def create_app(db_path: Path | None = None) -> FastAPI:
     if db_path is None:
         db_path = Path(os.environ.get("SAATHI_DB_PATH", ROOT / ".data" / "saathi.sqlite3"))
 
+    def daily_reports():
+        if notifications is None:
+            return store.deliver_due_daily(db_path)
+        return store.deliver_due_daily(db_path, delivery_settings=notifications)
+
     async def daily_scheduler() -> None:
         while True:
             await asyncio.sleep(DAILY_POLL_SECONDS)
             try:
-                await run_in_threadpool(store.deliver_due_daily, db_path)
+                await run_in_threadpool(daily_reports)
             except sqlite3.Error:
                 logger.exception("Could not update the caretaker inbox. Will retry on the next scheduled check.")
 
+    async def relay_notifications() -> None:
+        while True:
+            try:
+                await run_in_threadpool(delivery.flush, db_path, notifications)
+            except Exception:
+                # Keep polling after transient failures without logging message contents.
+                logger.warning("Notification delivery is unavailable. Will check again.")
+            await asyncio.sleep(5)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        store.initialize(db_path)
-        await run_in_threadpool(store.deliver_due_daily, db_path)
-        scheduler = asyncio.create_task(daily_scheduler())
+        store.initialize(db_path, delivery_settings=notifications)
+        await run_in_threadpool(daily_reports)
+        tasks = [asyncio.create_task(daily_scheduler())]
+        if notifications:
+            tasks.append(asyncio.create_task(relay_notifications()))
         try:
             yield
         finally:
-            scheduler.cancel()
-            with suppress(asyncio.CancelledError):
-                await scheduler
+            for task in tasks:
+                task.cancel()
+            for task in tasks:
+                with suppress(asyncio.CancelledError):
+                    await task
 
     app = FastAPI(title="Saathi Demo", lifespan=lifespan)
+    authenticated = identity.install_auth(app, db_path)
+    notifications = delivery.Settings.from_env(app.state.cognito.pool_id if authenticated else None)
+    # Serialize mutations for one care space, without holding a database write lock
+    # during a model call. The single-process demo has a bounded lock pool.
+    locks = [Lock() for _ in range(128)]
+
+    def account(request: Request) -> identity.Principal | None:
+        return identity.principal(request) if authenticated else None
+
+    def has_notifications(user: identity.Principal | None) -> bool:
+        return bool(user and user.role == "patient" and notifications and notifications.applies_to(user.storage_key))
+
+    @app.get("/api/health")
+    def health():
+        return {"status": "ok"}
+
+    @app.get("/api/capabilities")
+    def capabilities(request: Request):
+        user = account(request)
+        return {
+            "bedrock": bool(user and user.role == "patient" and bedrock.is_configured()),
+            "external": has_notifications(user),
+        }
 
     @app.middleware("http")
     async def prevent_api_caching(request: Request, call_next):
+        # A tab can be left open while a different person signs into this browser.
+        # A one-way marker lets it invalidate stale views without exposing the cookie.
+        marker = ""
+        if authenticated and request.url.path.startswith("/api/"):
+            cookie = request.cookies.get(identity.SESSION)
+            if cookie:
+                marker = hashlib.sha256(("saathi-view:" + cookie).encode()).hexdigest()
+            expected = request.headers.get("x-saathi-view")
+            if expected and expected != marker and not request.url.path.startswith("/api/auth/"):
+                return JSONResponse(status_code=401, content={"detail": "Account changed. Reload Saathi."},
+                                    headers={"Cache-Control": "no-store"})
         response = await call_next(request)
+        if marker and request.url.path == "/api/auth/me":
+            response.headers["X-Saathi-View"] = marker
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
         return response
@@ -105,6 +159,17 @@ def create_app(db_path: Path | None = None) -> FastAPI:
 
     @app.get("/api/journey")
     def get_journey(request: Request, response: Response, session: SessionCookie = None) -> Journey:
+        user = account(request)
+        if user:
+            with store.connect(db_path) as connection:
+                saved = store.load(connection, user.storage_key)
+            if not saved:
+                with store.connect(db_path, write=True) as connection:
+                    saved = store.load(connection, user.storage_key)
+                    if not saved:
+                        saved = (Journey(), None)
+                        store.create(connection, user.storage_key, saved[0])
+            return access.view(saved[0], user)
         token_hash = hash_token(session)
         if token_hash:
             with store.connect(db_path) as connection:
@@ -132,8 +197,7 @@ def create_app(db_path: Path | None = None) -> FastAPI:
 
         return {"speech": speech.is_available()}
 
-    def check_speech_session(journey_id: str, session: str | None) -> None:
-        token_hash = hash_token(session)
+    def check_speech_session(journey_id: str, token_hash: str) -> None:
         if not token_hash:
             raise HTTPException(status_code=403, detail="Open an active journey to record a report.")
         with store.connect(db_path) as connection:
@@ -149,7 +213,10 @@ def create_app(db_path: Path | None = None) -> FastAPI:
     ) -> dict[str, str]:
         from server import transcribe as speech
 
-        await run_in_threadpool(check_speech_session, id, session)
+        user = await run_in_threadpool(account, request)
+        access.require_patient(user)
+        token_hash = user.storage_key if user else hash_token(session)
+        await run_in_threadpool(check_speech_session, id, token_hash)
         media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
         if media_type != "application/octet-stream":
             raise HTTPException(status_code=415, detail="Send 16 kHz mono PCM audio.")
@@ -179,7 +246,7 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         if len(pcm) < PCM_BYTES_PER_SECOND or len(pcm) % 2:
             raise HTTPException(status_code=422, detail="Record at least one second of valid audio.")
 
-        await run_in_threadpool(check_speech_session, id, session)
+        await run_in_threadpool(check_speech_session, id, token_hash)
         if not recognizer_lock.acquire(blocking=False):
             raise HTTPException(status_code=429, detail="The recognizer is busy. Try again shortly.")
         try:
@@ -192,7 +259,7 @@ def create_app(db_path: Path | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail="The audio could not be recognized.") from None
         finally:
             recognizer_lock.release()
-        await run_in_threadpool(check_speech_session, id, session)
+        await run_in_threadpool(check_speech_session, id, token_hash)
         if not text:
             raise HTTPException(status_code=422, detail="No speech was recognized. Try recording again.")
         if len(text) > REPORT_MAX_CHARS:
@@ -200,20 +267,49 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         return {"text": text}
 
     @app.post("/api/action")
-    def update_journey(action: Action, session: SessionCookie = None) -> Journey:
-        token_hash = hash_token(session)
+    def update_journey(request: Request, action: Action, session: SessionCookie = None) -> Journey:
+        user = account(request)
+        access.authorize(user, action)
+        if action.bedrock and not (user and action.action == "report" and bedrock.is_configured()):
+            raise HTTPException(403, "Bedrock drafts are unavailable for this request.")
+        if action.caretaker and action.caretaker.external and not has_notifications(user):
+            raise HTTPException(403, "External notifications are unavailable for this care team.")
+        token_hash = user.storage_key if user else hash_token(session)
         if not token_hash:
-            raise HTTPException(status_code=404, detail="Open the demo to start a journey.")
-        with store.connect(db_path, write=True) as connection:
-            saved = store.load(connection, token_hash)
-            if saved is None:
-                raise HTTPException(status_code=404, detail="Open the demo to start a journey.")
-            journey, packet = apply_action(*saved, action)
-            store.save(connection, token_hash, journey, packet)
-        return journey
+            raise HTTPException(404, "Open the demo to start a journey.")
+        with locks[hash(token_hash) % len(locks)]:
+            # Only these operations can invoke Strands. Recheck the revision before
+            # saving, including scheduled reports, which don't change the version.
+            prepared = None
+            if action.action in {"grant", "return"} or (action.action == "report" and action.doctorAvailable):
+                with store.connect(db_path) as connection:
+                    saved = store.load(connection, token_hash)
+                if not saved:
+                    raise HTTPException(404, "Open the demo to start a journey.")
+                previous_event_count = len(saved[0].events)
+                prepared = apply_action(*saved, action)
+            with store.connect(db_path, write=True) as connection:
+                saved = store.load(connection, token_hash)
+                if not saved:
+                    raise HTTPException(404, "Open the demo to start a journey.")
+                if prepared:
+                    current = saved[0]
+                    if current.id != action.id or current.version != action.version:
+                        raise TransitionError("This journey has changed. Refresh and try again.")
+                    journey, packet = prepared
+                    journey.notifications = current.notifications
+                    journey.lastDailyOn = current.lastDailyOn
+                    journey.events.extend(current.events[previous_event_count:])
+                    journey.events.sort(key=lambda event: event.at)
+                else:
+                    journey, packet = apply_action(*saved, action)
+                store.save(connection, token_hash, journey, packet, delivery_settings=notifications)
+        return access.view(journey, user)
 
-    def clinician_packet(id: str, role: Recipient, session: str | None) -> dict:
-        token_hash = hash_token(session)
+    def clinician_packet(request: Request, id: str, role: Recipient, session: str | None) -> dict:
+        user = account(request)
+        access.require_clinician(user, role)
+        token_hash = user.storage_key if user else hash_token(session)
         if not token_hash:
             raise ClinicianAccessError
         with store.connect(db_path) as connection:
@@ -227,14 +323,14 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         return packet
 
     @app.get("/api/clinician")
-    def get_packet(id: JourneyId, role: Recipient, session: SessionCookie = None) -> dict:
-        return clinician_packet(id, role, session)
+    def get_packet(request: Request, id: JourneyId, role: Recipient, session: SessionCookie = None) -> dict:
+        return clinician_packet(request, id, role, session)
 
     @app.get("/api/records/{record_id}")
     def view_record(
-        record_id: str, id: JourneyId, role: Recipient, session: SessionCookie = None
+        request: Request, record_id: str, id: JourneyId, role: Recipient, session: SessionCookie = None
     ) -> dict:
-        packet = clinician_packet(id, role, session)
+        packet = clinician_packet(request, id, role, session)
         if any(record["id"] == record_id for record in packet["records"]):
             record = get_record(record_id)
             if record is not None:

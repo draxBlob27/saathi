@@ -168,14 +168,11 @@ main { padding: 26px 0 22px }
 .insight { padding: 12px 15px; border-radius: 11px; background: #f0f6f2; display: flex; gap: 10px; align-items: center; font-size: 0.875rem; color: #396158 }
 .insight svg { color: var(--teal) }
 .demo-note { display: flex; gap: 7px; justify-content: center; align-items: center; font-size: 0.78125rem; margin: 26px auto 0 }
-.trace span { display: flex; align-items: center; gap: 10px }
 .action-row { gap: 12px; flex-wrap: wrap }
 .events article { margin: 20px 0 0; padding-top: 20px; border-top: 1px solid var(--line) }
 .events time { font-size: 0.8125rem; color: var(--muted); float: right; margin-left: 12px }
 .events p { margin-top: 8px; font-size: 0.9375rem }
-.trace p, .events > p { margin: 18px 0 0; font-size: 0.9375rem }
-.trace .between { font-weight: 550; font-size: 0.875rem; color: var(--teal); margin-top: 16px }
-.trace small { color: var(--muted) }
+.events > p { margin: 18px 0 0; font-size: 0.9375rem }
 .modal { box-shadow: 0 28px 80px #06251d38; color: var(--ink); background: var(--surface); border: none; padding: 0; border-radius: 22px; width: min(460px, 92vw) }
 .modal > div { padding: 27px }
 .modal::backdrop { background: #0f302b68; backdrop-filter: blur(3px) }
@@ -191,7 +188,7 @@ main { padding: 26px 0 22px }
 @media (min-width: 916px) {
   .dashboard:has(.hero):not(:has(.timeline)) { align-items: stretch }
   .dashboard:has(.hero):not(:has(.timeline)) .column { grid-row: span 2; grid-template-rows: subgrid }
-  .dashboard:has(.hero):not(:has(.timeline)) .call, .dashboard:has(.hero):not(:has(.timeline)) .hero { height: 100% }
+  .dashboard:has(.hero):not(:has(.timeline, .cloud-draft)) :is(.call, .hero) { height: 100% }
   .dashboard:has(.hero):not(:has(.timeline)) .hero { width: 100% }
 }
 @media (max-width: 1090px) {

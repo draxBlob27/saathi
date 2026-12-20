@@ -1,0 +1,398 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Saathi single-host demo with private API Gateway integration and invite-only Cognito
+Parameters:
+  RepositoryName:
+    Type: String
+    AllowedPattern: '[a-z0-9._/-]+'
+  ImageDigest:
+    Type: String
+    AllowedPattern: 'sha256:[0-9a-f]{64}'
+  ReleaseTag:
+    Type: String
+    AllowedPattern: '[a-f0-9]{24}'
+  HostAmi:
+    Type: AWS::EC2::Image::Id
+  ModelId:
+    Type: String
+    Default: ''
+    AllowedPattern: '[a-zA-Z0-9._:-]{0,128}'
+  SnsCareId:
+    Type: String
+    Default: ''
+    AllowedPattern: '[a-zA-Z0-9_-]{0,128}'
+Conditions:
+  WithBedrock: !Not [!Equals [!Ref ModelId, '']]
+  WithSns: !Not [!Equals [!Ref SnsCareId, '']]
+
+Resources:
+  Network:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.60.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+  Subnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Network
+      CidrBlock: 10.60.0.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+  Gateway:
+    Type: AWS::EC2::InternetGateway
+  AttachGateway:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Network
+      InternetGatewayId: !Ref Gateway
+  Routes:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Network
+  Outbound:
+    Type: AWS::EC2::Route
+    DependsOn: AttachGateway
+    Properties:
+      RouteTableId: !Ref Routes
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref Gateway
+  SubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref Routes
+      SubnetId: !Ref Subnet
+  LinkGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Network
+      GroupDescription: API Gateway VPC link
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 8080, ToPort: 8080, CidrIp: 10.60.0.0/24}
+  HostGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref Network
+      GroupDescription: Only API Gateway may contact the reverse proxy
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 8080, ToPort: 8080, SourceSecurityGroupId: !Ref LinkGroup}
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Ref AWS::StackName
+      ProtocolType: HTTP
+  Link:
+    Type: AWS::ApiGatewayV2::VpcLink
+    Properties:
+      Name: !Ref AWS::StackName
+      SecurityGroupIds: [!Ref LinkGroup]
+      SubnetIds: [!Ref Subnet]
+  Namespace:
+    Type: AWS::ServiceDiscovery::HttpNamespace
+    Properties:
+      Name: !Ref AWS::StackName
+  Service:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Name: web
+      NamespaceId: !Ref Namespace
+      Type: HTTP
+  WebEndpoint:
+    Type: AWS::ServiceDiscovery::Instance
+    Properties:
+      ServiceId: !Ref Service
+      InstanceId: !Ref Host
+      InstanceAttributes:
+        AWS_INSTANCE_IPV4: !GetAtt Host.PrivateIp
+        AWS_INSTANCE_PORT: '8080'
+  Proxy:
+    Type: AWS::ApiGatewayV2::Integration
+    DependsOn: WebEndpoint
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: HTTP_PROXY
+      IntegrationMethod: ANY
+      ConnectionType: VPC_LINK
+      ConnectionId: !Ref Link
+      IntegrationUri: !GetAtt Service.Arn
+      PayloadFormatVersion: '1.0'
+      RequestParameters:
+        'overwrite:path': '$request.path'
+  Route:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: '$default'
+      Target: !Sub integrations/${Proxy}
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    DependsOn: Route
+    Properties:
+      ApiId: !Ref Api
+      StageName: '$default'
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 25
+        ThrottlingBurstLimit: 80
+
+  Pool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolTier: LITE
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      UsernameAttributes: [email]
+      UsernameConfiguration: {CaseSensitive: false}
+      AutoVerifiedAttributes: [email]
+      Schema:
+        - Name: care_id
+          AttributeDataType: String
+          Mutable: false
+          StringAttributeConstraints: {MinLength: '1', MaxLength: '128'}
+  Login:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref Pool
+      ManagedLoginVersion: 1
+      Domain: !Sub saathi-${AWS::AccountId}-${Api}
+  Client:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref Pool
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs: [!Sub '${Api.ApiEndpoint}/api/auth/callback']
+      LogoutURLs: [!Sub '${Api.ApiEndpoint}/']
+      PreventUserExistenceErrors: ENABLED
+      ReadAttributes: [email, 'custom:care_id']
+      WriteAttributes: [email]
+  Patient:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref Pool, GroupName: saathi-patient}
+  Primary:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref Pool, GroupName: saathi-primary}
+  Covering:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref Pool, GroupName: saathi-covering}
+  Caretaker:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref Pool, GroupName: saathi-caretaker}
+  Notifications:
+    Type: AWS::SNS::Topic
+    Condition: WithSns
+
+  # Only non-secret environment values. One atomic update selects the image and its settings.
+  Release:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /${AWS::StackName}/release
+      Type: String
+      Value: !Sub
+        - |
+          RELEASE_TAG=${ReleaseTag}
+          IMAGE=${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}/${RepositoryName}@${ImageDigest}
+          AWS_DEFAULT_REGION=${AWS::Region}
+          FORWARDED_ALLOW_IPS=*
+          SAATHI_COGNITO_POOL_ID=${Pool}
+          SAATHI_COGNITO_CLIENT_ID=${Client}
+          SAATHI_COGNITO_DOMAIN=https://${Login}.auth.${AWS::Region}.amazoncognito.com
+          SAATHI_PUBLIC_ORIGIN=${Api.ApiEndpoint}
+          SAATHI_BEDROCK_MODEL_ID=${ModelId}
+          SAATHI_SNS_TOPIC_ARN=${Topic}
+          SAATHI_SNS_CARE_ID=${SnsCareId}
+        - Topic: !If [WithSns, !Ref Notifications, '']
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: saathi
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: [ecr:BatchCheckLayerAvailability, ecr:GetDownloadUrlForLayer, ecr:BatchGetImage]
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepositoryName}
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${Release}
+              - !If
+                - WithBedrock
+                - Effect: Allow
+                  Action: bedrock:InvokeModel
+                  Resource: !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}
+                - !Ref AWS::NoValue
+              - !If
+                - WithSns
+                - Effect: Allow
+                  Action: sns:Publish
+                  Resource: !Ref Notifications
+                - !Ref AWS::NoValue
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref Role]
+  Disk:
+    Type: AWS::EC2::Volume
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      AvailabilityZone: !GetAtt Subnet.AvailabilityZone
+      Encrypted: true
+      Size: 4
+      VolumeType: gp3
+      Tags:
+        - {Key: Name, Value: !Sub '${AWS::StackName}-data'}
+  Mount:
+    Type: AWS::EC2::VolumeAttachment
+    Properties:
+      InstanceId: !Ref Host
+      VolumeId: !Ref Disk
+      Device: /dev/sdf
+  Launch:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        MetadataOptions:
+          HttpTokens: required
+          HttpPutResponseHopLimit: 2
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs: {Encrypted: true, VolumeType: gp3, VolumeSize: 16, DeleteOnTermination: true}
+  Host:
+    Type: AWS::EC2::Instance
+    DependsOn: [Outbound, SubnetRoutes]
+    Properties:
+      ImageId: !Ref HostAmi
+      InstanceType: t3.small
+      IamInstanceProfile: !Ref Profile
+      LaunchTemplate:
+        LaunchTemplateId: !Ref Launch
+        Version: !GetAtt Launch.LatestVersionNumber
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          SubnetId: !Ref Subnet
+          AssociatePublicIpAddress: true
+          GroupSet: [!Ref HostGroup]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          for _ in {1..5}; do
+            dnf install -y nginx docker && break
+            sleep 15
+          done
+          cat >/etc/nginx/nginx.conf <<'NGINX'
+          events {}
+          http {
+            access_log off;
+            error_log /dev/null;
+            server {
+              listen 8080;
+              client_max_body_size 1m;
+              include /etc/nginx/saathi-release*.conf;
+              location / {
+                proxy_pass http://127.0.0.1:3000;
+                proxy_set_header Host ${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix};
+                proxy_set_header X-Forwarded-Proto https;
+                proxy_set_header X-Forwarded-For $remote_addr;
+                proxy_set_header X-Forwarded-Host "";
+                proxy_set_header Forwarded "";
+                proxy_redirect off;
+              }
+            }
+          }
+          NGINX
+          systemctl enable --now nginx docker
+          cat >/usr/local/bin/saathi-update <<'SCRIPT'
+          #!/bin/bash
+          set -euo pipefail
+          export AWS_DEFAULT_REGION=${AWS::Region}
+          disk_id=${Disk}
+          device=/dev/sdf
+          if ! mountpoint -q /srv/saathi; then
+            test -b "$device"
+            # Amazon Linux maps the Nitro device back to /dev/sdf. Verify before formatting.
+            [[ $(lsblk -dn -o SERIAL "$device") == "$(tr -d '-' <<<"$disk_id")" ]]
+            if ! blkid "$device"; then mkfs.ext4 "$device"; fi
+            mkdir -p /srv/saathi
+            mount "$device" /srv/saathi
+            chown 10001:10001 /srv/saathi
+            chmod 700 /srv/saathi
+          fi
+
+          umask 077
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          envfile="$DOCKER_CONFIG/release"
+          aws ssm get-parameter --name '${Release}' --query Parameter.Value --output text >"$envfile"
+          if cmp -s "$envfile" /run/saathi-release && [[ $(docker inspect -f '{{.State.Running}}' saathi 2>/dev/null) == true ]]; then
+            exit 0
+          fi
+          image=$(sed -n 's/^IMAGE=//p' "$envfile")
+          if ! docker image inspect "$image" >/dev/null 2>&1; then
+            aws ecr get-login-password | docker login --username AWS --password-stdin "$(cut -d / -f 1 <<<"$image")"
+            docker pull "$image"
+          fi
+          if docker inspect saathi >/dev/null 2>&1; then
+            docker stop saathi
+            docker rm saathi
+          fi
+          docker run -d --name saathi --restart on-failure --env-file "$envfile" \
+            --publish 127.0.0.1:3000:3000 --volume /srv/saathi:/data \
+            --security-opt no-new-privileges --cap-drop ALL --log-opt max-size=5m --log-opt max-file=2 "$image"
+          release_tag=$(sed -n 's/^RELEASE_TAG=//p' "$envfile")
+          [[ $release_tag =~ ^[a-f0-9]{24}$ ]]
+          echo "add_header X-Saathi-Release $release_tag;" >/etc/nginx/saathi-release.conf
+          systemctl reload nginx
+          cp "$envfile" /run/saathi-release
+          docker image prune --all --force --filter 'until=24h'
+          SCRIPT
+          chmod 700 /usr/local/bin/saathi-update
+          cat >/etc/systemd/system/saathi.service <<'UNIT'
+          [Unit]
+          After=docker.service network-online.target
+          Requires=docker.service
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/local/bin/saathi-update
+          StandardOutput=journal+console
+          StandardError=journal+console
+          UNIT
+          cat >/etc/systemd/system/saathi.timer <<'TIMER'
+          [Timer]
+          OnBootSec=10
+          OnUnitInactiveSec=60
+          AccuracySec=5
+          [Install]
+          WantedBy=timers.target
+          TIMER
+          systemctl daemon-reload
+          systemctl enable --now saathi.timer
+
+Outputs:
+  Url:
+    Value: !GetAtt Api.ApiEndpoint
+  PoolId:
+    Value: !Ref Pool
+  TopicArn:
+    Condition: WithSns
+    Value: !Ref Notifications
+  DataVolume:
+    Value: !Ref Disk
+  HostId:
+    Value: !Ref Host

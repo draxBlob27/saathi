@@ -77,7 +77,15 @@ With local transcription installed, select **Record my own Hindi message** durin
 
 The React and TypeScript client plays synthetic calls and lets one operator switch roles. FastAPI keeps each browser’s journey in SQLite under `.data/`. The server checks the journey, assigned role and sharing decision before releasing the handoff or a linked record. Reset invalidates old links. All roles share a single browser session without separate credentials. The session has access to the patient data, including the caretaker inbox. There is no real doctor verification, prescribing, telephone delivery or emergency response. Use fictional data only.
 
-After authorization, an AWS Strands graph reads the confirmed report and links the source records in parallel. A final step joins those results and flags information to check. These steps use deterministic Python functions. The clinician selects the response. The server records graph timings separately from the time spent listening or navigating. [Handoff implementation](server/handoff.py)
+After authorization, an [AWS Strands graph](server/handoff.py) reads the confirmed Hindi report and links source records in parallel. The report feeds an English draft. Both the report and the records inform follow-up questions. The final step combines the draft and questions for clinician review. Open **Activity log** to inspect dependencies, timings and any fallback. The default graph runs locally without AWS credentials. The clinician selects the response.
+
+### Optional AWS deployment
+
+Use fictional data throughout. Run `deploy/deploy.sh --dry-run` to check the deployment plan offline. [Deployment and teardown](docs/deploy.md) covers the HTTPS endpoint, EC2 host, persistent storage and costs. Applying the plan consumes AWS credits or incurs charges. A final database snapshot can continue to incur storage charges after teardown.
+
+- [Amazon Cognito](docs/identity.md) gives each participant a separate sign-in. A care ID links the assigned team. The stack creates the role groups, and an administrator provisions the people who can sign in.
+- **Amazon Bedrock** can draft an English summary and translation when a model is configured and a signed-in patient opts in. Only the confirmed transcript goes to the model. Saathi falls back to local processing if a draft is unavailable or fails validation.
+- [Amazon SNS](docs/delivery.md) can send an opted-in caretaker a generic reminder to sign in. The care details stay in Saathi. This feature requires a dedicated topic, confirmed subscription and patient consent.
 
 ### Tests and credits
 

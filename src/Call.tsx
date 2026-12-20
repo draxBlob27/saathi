@@ -31,6 +31,8 @@ interface CallProps {
   available: boolean
   busy: boolean
   speech: boolean
+  restricted: boolean
+  bedrockAvailable: boolean
   greeting?: string
   pausedByDialog?: boolean
   act: (action: Action) => Promise<Journey | undefined>
@@ -85,13 +87,14 @@ function SeekBar({ elapsed, duration, onSeek, disabled }: {
   </>
 }
 
-export function Call({ journey, available, busy, act, toClinician, onActive, showLog, speech, greeting, pausedByDialog }: CallProps) {
+export function Call({ restricted, bedrockAvailable, journey, available, busy, act, toClinician, onActive, showLog, speech, greeting, pausedByDialog }: CallProps) {
   const t = useText()
   const [clip, setClip] = useState<Clip | null>(() => lastLine(journey))
   const [playback, setPlayback] = useState<Playback>('paused')
   const [elapsed, setElapsed] = useState(0)
   const [duration, setDuration] = useState(0)
   const playing = playback === 'playing' || playback === 'loading'
+  const [bedrock, setBedrock] = useState(false)
   const [muted, setMuted] = useState(false)
   const [recordingMode, setRecordingMode] = useState(false)
   const [promptPending, setPromptPending] = useState(false)
@@ -163,7 +166,7 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
   }
 
   async function sendReport(transcript?: string) {
-    const result = await act({ action: 'report', doctorAvailable: available, transcript })
+    const result = await act({ action: 'report', doctorAvailable: available, transcript, ...(bedrock && { bedrock: true }) })
     if (result && audio.current) {
       onActive(false)
       setRecordingMode(false)
@@ -209,7 +212,7 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
   const nextAvailable = stage === 'ready' || clip === 'grant' || clip === 'decline' || callback || promptPending
   const line = clip && dialogue(clip)
   return (
-    <section className="call" aria-label={t('Simulated Hindi call', 'हिंदी में डेमो कॉल')}>
+    <section className="call" id="patient-call" tabIndex={-1} aria-label={t('Simulated Hindi call', 'हिंदी में डेमो कॉल')}>
       <audio ref={audio} onEnded={() => advance()} muted={muted}
         onDurationChange={({currentTarget: player}) => setDuration(Number.isFinite(player.duration) ? player.duration : 0)}
         onTimeUpdate={event => setElapsed(event.currentTarget.currentTime)}
@@ -303,7 +306,7 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
           )}
           {stage === 'review' && (
             <div className="action-row">
-              <button disabled={busy} className="primary" onClick={toClinician}>{t('Open clinician view', 'डॉक्टर का पेज खोलें')} <ArrowRight size={18}/></button>
+              {!restricted && <button disabled={busy} className="primary" onClick={toClinician}>{t('Open clinician view', 'डॉक्टर का पेज खोलें')} <ArrowRight size={18}/></button>}
               <button className="link" onClick={showLog}>{t('View handoff log', 'संदेश भेजने का विवरण देखें')}</button>
             </div>
           )}
@@ -327,6 +330,13 @@ export function Call({ journey, available, busy, act, toClinician, onActive, sho
             <button className="link" onClick={() => advance(true)}>{t('Continue', 'आगे बढ़ें')} <ArrowRight size={16}/></button>}
         </div>
       )}
+      {stage === 'ready' && bedrockAvailable && <label className="cloud-draft">
+        <input type="checkbox" checked={bedrock} disabled={busy} onChange={event => setBedrock(event.target.checked)}/>
+        <span>{t('Use Amazon Bedrock for this call', 'इस कॉल के लिए Amazon Bedrock इस्तेमाल करें')}
+          <small>{t('Once a doctor is authorized, send the Hindi transcript to AWS for a draft English summary and translation. Only use fictional details. Leave off for local processing.',
+            'डॉक्टर को अनुमति मिलने पर अंग्रेज़ी सारांश और अनुवाद के लिए हिंदी संदेश AWS को भेजें। सिर्फ़ काल्पनिक जानकारी दें। इसे बंद रखने पर संदेश यहीं तैयार होगा।')}</small>
+        </span>
+      </label>}
     </section>
   )
 }

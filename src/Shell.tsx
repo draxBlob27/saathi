@@ -2,7 +2,8 @@ import {
   Activity, Bell, ChevronRight, CircleHelp, FileClock, HeartHandshake, Home,
   Languages, Pill, RotateCcw, Settings2, Stethoscope, UserRound, UserRoundPlus,
 } from 'lucide-react'
-import type { Journey } from './api'
+import { SignOut } from './SignIn'
+import type { Journey, Role } from './api'
 import { useText } from './language'
 
 export type Screen = 'Care journey' | 'Medicines' | 'Health' | 'Profile' | 'Clinician view' | 'Caretaker' | 'Activity log'
@@ -10,6 +11,7 @@ export type DialogType = 'setup' | 'emergency' | 'about' | 'wearable' | 'prescri
   | 'reset' | 'scenario' | 'checkin' | 'preferences' | 'notifications' | 'timeline'
 
 type Props = {
+  role: Role | null
   screen: Screen
   journey?: Journey
   busy: boolean
@@ -19,7 +21,7 @@ type Props = {
   toggleLanguage: () => void
 }
 
-export function Shell({ screen, journey, busy, unread, open, navigate, toggleLanguage }: Props) {
+export function Shell({ role, screen, journey, busy, unread, open, navigate, toggleLanguage }: Props) {
   const t = useText()
   const patientViews = [
     { name: 'Care journey', label: t('Home', 'होम'), icon: Home },
@@ -33,6 +35,9 @@ export function Shell({ screen, journey, busy, unread, open, navigate, toggleLan
     { name: 'Caretaker', label: t('Caretaker', 'देखभालकर्ता'), short: t('Caretaker', 'सहायक'), icon: HeartHandshake, notify: journey?.notifications.some(n => !n.read) },
   ] as const
   const patient = patientViews.some(item => item.name === screen)
+  const activeRole = role === 'patient' ? t('Patient', 'मरीज़')
+    : role === 'caretaker' ? t('Caretaker', 'देखभालकर्ता')
+    : role === 'primary' ? t('Usual doctor', 'नियमित डॉक्टर') : t('Covering doctor', 'वैकल्पिक डॉक्टर')
   const tools = [
     { label: t('Care setup', 'देखभाल सेटअप'), icon: UserRoundPlus, action: () => open('setup'), locked: busy },
     { label: t('Activity log', 'गतिविधि लॉग'), icon: FileClock, action: () => navigate('Activity log'), locked: false },
@@ -43,24 +48,25 @@ export function Shell({ screen, journey, busy, unread, open, navigate, toggleLan
     <div className="demo-strip">
       <div className="wrap">
         <span className="sim-label"><i/>{t('Simulation', 'डेमो')}</span>
-        <nav className="demo-roles" aria-label={t('Demo roles', 'डेमो भूमिकाएँ')}>
+        {role ? <span className="account-role">{activeRole}</span> : <nav className="demo-roles" aria-label={t('Demo roles', 'डेमो भूमिकाएँ')}>
           {roles.map(({ name, label, short, icon: Icon, notify }) =>
             <button key={name} aria-label={label} title={label}
               aria-current={screen === name || (name === 'Care journey' && patient) ? 'page' : undefined}
               onClick={() => navigate(name)}>
               <Icon size={16}/><span>{short}</span>{notify && <i className="notify"/>}
             </button>)}
-        </nav>
+        </nav>}
         <div className="demo-tools">
-          {tools.map(({ label, icon: Icon, action, locked }) =>
+          {(!role || role === 'patient') && tools.map(({ label, icon: Icon, action, locked }) =>
             <button key={label} aria-label={label} title={label} onClick={action} disabled={!journey || locked}>
               <Icon size={17}/><span>{label}</span>
             </button>)}
         </div>
+        {role && <SignOut/>}
       </div>
     </div>
     <div className="wrap app-bar">
-      <button className="brand" onClick={() => navigate('Care journey')} aria-label={t('Saathi home', 'साथी होम')}>
+      <button className="brand" onClick={() => navigate(role && role !== 'patient' ? screen : 'Care journey')} aria-label={t('Saathi home', 'साथी होम')}>
         <img src="/saathi.svg" alt="" />{t('Saathi', 'साथी')}
       </button>
       {patient ? <nav className="patient-nav" aria-label={t('Patient navigation', 'मरीज़ के विकल्प')}>

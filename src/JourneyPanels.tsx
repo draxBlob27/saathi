@@ -1,9 +1,10 @@
 import { useContext, useState } from 'react'
 import {
-  CalendarCheck2, Check, ChevronRight, Activity as Pulse, HeartHandshake, Info, Phone,
+  CalendarCheck2, Check, ChevronRight, Activity as Pulse, HeartHandshake, Phone,
   ShieldCheck, Stethoscope, Watch,
 } from 'lucide-react'
 import { dailyValues, metrics, Trend, Vitals } from './Vitals'
+import { WinterMornings } from './Winter'
 import type { Journey } from './api'
 import { LanguageContext, useText } from './language'
 
@@ -85,7 +86,9 @@ export function CareTeam({ journey, busy, available, manage }: { journey: Journe
   )
 }
 
-export function Activity({ journey, busy, connect }: { journey: Journey, busy: boolean, connect: () => void }) {
+export function Activity({ journey, busy, connect, linkToCall = false }: {
+  journey: Journey, busy: boolean, connect: () => void, linkToCall?: boolean,
+}) {
   const t = useText()
   const language = useContext(LanguageContext)
   const [days, setDays] = useState(7)
@@ -94,15 +97,16 @@ export function Activity({ journey, busy, connect }: { journey: Journey, busy: b
   const values = series.flatMap(day => day.value ?? [])
   const average = values.length ? (values.reduce((sum, value) => sum + value, 0) / values.length)
     .toLocaleString('en-IN', { maximumFractionDigits: metric.field === 'steps' ? 0 : 1 }) : null
-  const showStory = metric.field === 'steps' && journey.patient.demo && journey.readings[0]?.source === 'simulated'
-    && series.at(-1)?.value === 620 && series.at(-2)?.value === 620
-  const reported = journey.stage !== 'ready'
-  const note = journey.customReport
-    ? t('Savita recorded her own message. Step counts alone can’t explain the change.',
-      'सविता ने अपना संदेश रिकॉर्ड किया। सिर्फ कदमों की गिनती से बदलाव की वजह पता नहीं चलती।')
-    : reported ? t('Yesterday was foggy. Today, Savita had trouble getting out of bed.',
-      'कल कोहरा था। आज सविता को बिस्तर से उठने में परेशानी हुई।')
-    : t('Two quieter mornings in a row. Only Savita can tell us why.', 'लगातार दो सुबह सविता कम सक्रिय रहीं। इसकी वजह वही बता सकती हैं।')
+  const latestIndex = series.map(day => day.value !== undefined).lastIndexOf(true)
+  const earlier = series[latestIndex - 1]
+  const latest = series[latestIndex]
+  const story = metric.field === 'steps' && journey.patient.demo
+    && earlier?.source === 'simulated' && earlier.value === 620
+    && latest?.source === 'simulated' && latest.value === 620
+    ? {
+      steps: [earlier.value, latest.value] as const,
+      dates: latestIndex === series.length - 1 ? undefined : [earlier.date, latest.date] as const,
+    } : null
   return (
     <section className="panel activity">
       <div className="between">
@@ -110,6 +114,9 @@ export function Activity({ journey, busy, connect }: { journey: Journey, busy: b
         <button className="link" disabled={busy} onClick={connect}><Watch size={17}/>{t('Connect wearable', 'स्वास्थ्य डिवाइस जोड़ें')}</button>
       </div>
       <Vitals readings={journey.readings} metric={metric} select={select}/>
+      {story && <WinterMornings key={journey.id} {...story}
+        report={journey.stage === 'ready' ? 'waiting' : journey.customReport ? 'recorded' : 'scripted'}
+        linkToCall={linkToCall}/>}
       {journey.readings.length > 0 && <div id="metric-trend" className={metric.field}>
         <div className="between trend-head">
           <h3>{metric.field === 'steps' ? t('Daily steps', 'रोज़ के कदम') : t(metric.title + ' trend', metric.titleHi + ' का रुझान')}</h3>
@@ -127,10 +134,6 @@ export function Activity({ journey, busy, connect }: { journey: Journey, busy: b
           <Trend key={metric.field + days} series={series} metric={metric}/>
         </div> : <p className="empty-metrics">{t(`No ${metric.title.toLowerCase()} readings in the last ${days} days.`,
           `पिछले ${days} दिनों में इस माप (${metric.titleHi}) की कोई रीडिंग दर्ज नहीं है।`)}</p>}
-        {showStory && <div className="insight">
-          {reported ? <HeartHandshake size={18}/> : <Info size={17}/>}
-          <span>{note}</span>
-        </div>}
       </div>}
     </section>
   )

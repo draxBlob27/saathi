@@ -58,6 +58,11 @@ class Event(BaseModel):
 class TraceEntry(BaseModel):
     name: str
     durationMs: float
+    # Older saved traces have only a name and duration.
+    id: str = ""
+    dependsOn: list[str] = Field(default_factory=list)
+    detail: str = ""
+    status: Literal["complete", "fallback"] = "complete"
 
 
 class Journey(BaseModel):
@@ -123,6 +128,7 @@ class Action(BaseModel):
     reply: ClinicianReply | None = None
     role: Recipient | None = None
     transcript: Transcript | None = None
+    bedrock: bool = False
     captionOnly: bool = False
     patient: PatientInput | None = None
     doctor: DoctorInput | None = None
@@ -170,11 +176,14 @@ def check_clinician_access(journey: Journey, role: Recipient) -> None:
 
 
 def prepare_handoff(
-    journey: Journey, recipient: Recipient, started: float, transcript: str | None
+    journey: Journey, recipient: Recipient, started: float, pending: dict | None
 ) -> dict:
-    packet = dict(build_packet(
-        recipient, transcript, patient=journey.patient.model_dump(), doctor=journey.doctor.model_dump()
-    ))
+    pending = pending or {}
+    packet = build_packet(
+        recipient, pending.get("pendingTranscript"),
+        patient=journey.patient.model_dump(), doctor=journey.doctor.model_dump(),
+        use_bedrock=pending.get("pendingBedrock") is True,
+    )
     journey.handoffMs = round((perf_counter() - started) * 1000)
     journey.trace = [TraceEntry.model_validate(entry) for entry in packet.pop("trace", [])]
     journey.recipient = recipient
@@ -182,7 +191,7 @@ def prepare_handoff(
     clinician = journey.clinician_name(recipient)
     journey.add_event(
         "Clinician handoff ready",
-        f"Local AWS Strands prepared the packet and source links for {clinician}. "
+        f"AWS Strands prepared the packet and source links for {clinician}. "
         "The request stays open while the clinician reviews it.",
     )
     return packet
@@ -327,11 +336,12 @@ def apply_action(
                 detail,
             )
             journey.add_event("Usual doctor contacted", f"Saathi contacted {journey.doctor.name} first.")
+            # Keep this report's opt-in with its private content. A later grant or
+            # return can authorize the recipient but cannot enable cloud drafting.
+            packet = {"pendingTranscript": action.transcript, "pendingBedrock": action.bedrock}
             if journey.doctorAvailable:
-                packet = prepare_handoff(journey, "primary", started, action.transcript)
+                packet = prepare_handoff(journey, "primary", started, packet)
             else:
-                if action.transcript is not None:
-                    packet = {"pendingTranscript": action.transcript}
                 journey.consent = "pending"
                 journey.stage = "consent"
                 journey.add_event(
@@ -349,8 +359,7 @@ def apply_action(
                 f"{journey.patient.name} agreed to share their relevant history and records with "
                 f"{COVERING_DOCTOR}.",
             )
-            transcript = packet.get("pendingTranscript") if packet else None
-            packet = prepare_handoff(journey, "covering", started, transcript)
+            packet = prepare_handoff(journey, "covering", started, packet)
         case "decline":
             if journey.stage != "consent":
                 raise TransitionError("There is no pending request for permission.")
@@ -370,8 +379,7 @@ def apply_action(
                 "Usual doctor returned",
                 f"{journey.doctor.name} is available to review the waiting request.",
             )
-            transcript = packet.get("pendingTranscript") if packet else None
-            packet = prepare_handoff(journey, "primary", started, transcript)
+            packet = prepare_handoff(journey, "primary", started, packet)
         case "reply":
             if action.reply is None or action.role is None:
                 raise InvalidReplyError

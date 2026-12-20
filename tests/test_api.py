@@ -71,7 +71,7 @@ def test_covering_handoff_requires_permission_and_clinician_reply(client):
     assert packet.headers["cache-control"] == "no-store"
     assert clinician(client, journey, "primary").status_code == 403
     assert clinician(client, journey, "primary", "/api/records/rx-01").status_code == 403
-    fields = {"summary", "transcript", "translation", "history", "uncertainties", "records"}
+    fields = {"summary", "transcript", "translation", "history", "uncertainties", "records", "assistance"}
     assert set(packet.json()) == fields
     assert "rx-01" in [record["id"] for record in packet.json()["records"]]
     record = clinician(client, journey, path="/api/records/rx-01")

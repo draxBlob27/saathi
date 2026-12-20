@@ -1,17 +1,19 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowLeft, CalendarDays, Check, ChevronDown, ClipboardClock, FileText,
-  ListChecks, Siren, SlidersHorizontal, Workflow,
+  ArrowLeft, CalendarDays, ChevronDown, ClipboardClock, FileText,
+  ListChecks, Siren, SlidersHorizontal,
 } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/lora'
 import '@fontsource-variable/noto-sans-devanagari'
 import './style.css'
 import './care.css'
-import { getFeatures, getJourney, submit } from './api'
-import type { Action, Journey } from './api'
+import { getCapabilities, getFeatures, getJourney, submit } from './api'
+import type { Action, Capabilities, Journey, Role } from './api'
 import { ActionProgress, PendingAction, Progress } from './Progress'
+import { AccessGate } from './SignIn'
+import { ExecutionGraph } from './ExecutionGraph'
 import { Call } from './Call'
 import Clinician from './Clinician'
 import { CaretakerInbox } from './Caretaker'
@@ -27,7 +29,7 @@ import { CareToday, useToday, useClock, openTask } from './Today'
 import './shell.css'
 import './themes.css'
 
-function Log({ journey, back }: { journey: Journey, back: () => void }) {
+function Log({ journey, back, preparing }: { journey: Journey, back: () => void, preparing: boolean }) {
   const t = useText()
   return (
     <div className="log">
@@ -36,6 +38,7 @@ function Log({ journey, back }: { journey: Journey, back: () => void }) {
         <button className="link" onClick={back}><ArrowLeft size={17}/> {t('Care journey', 'मरीज़ की देखभाल')}</button>
       </div>
       <div className="layout">
+        <ExecutionGraph journey={journey} preparing={preparing}/>
         <section className="panel events">
           <h2><ClipboardClock size={21}/> {t('Journey events', 'देखभाल की गतिविधियाँ')}</h2>
           {!journey.events.length && <p>{t('Answer the call to begin the log.', 'लॉग शुरू करने के लिए कॉल उठाएँ।')}</p>}
@@ -46,21 +49,6 @@ function Log({ journey, back }: { journey: Journey, back: () => void }) {
             </article>
           ))}
         </section>
-        <section className="panel trace">
-          <h2><Workflow size={22}/> AWS Strands</h2>
-          {journey.trace.length ? <>
-            <p>{t('Local handoff prepared in ', 'रिपोर्ट तैयार हुई · ')}<strong>{journey.handoffMs} ms</strong>. {t('Each step runs on the server with fictional data.', 'हर चरण सर्वर पर काल्पनिक डेटा के साथ चलता है।')}</p>
-            {journey.trace.map(step => (
-              <div key={step.name} className="between">
-                <span><Check size={16}/> {step.name}</span>
-                <small>{step.durationMs < 1 ? '<1' : Math.round(step.durationMs)} ms</small>
-              </div>
-            ))}
-            <p>{t('These steps organize the patient’s report and records. The clinician decides how to respond.', 'इन चरणों में मरीज़ की रिपोर्ट और रिकॉर्ड व्यवस्थित होते हैं। जवाब डॉक्टर तय करते हैं।')}</p>
-          </> : <p>{journey.consent === 'declined'
-            ? t('Sharing declined. No handoff has run and the covering specialist cannot access the records.', 'साझा करने की अनुमति नहीं मिली। दूसरे डॉक्टर रिकॉर्ड नहीं देख सकते।')
-            : t('The local workflow runs once a clinician has permission to review the patient’s records.', 'डॉक्टर को रिकॉर्ड देखने की अनुमति मिलने के बाद प्रक्रिया शुरू होगी।')}</p>}
-        </section>
       </div>
     </div>
   )
@@ -68,16 +56,26 @@ function Log({ journey, back }: { journey: Journey, back: () => void }) {
 
 function App() {
   const settings = usePreferences()
+  const toggleLanguage = () => settings.setPreferences({
+    ...settings.preferences, language: settings.preferences.language === 'hi' ? 'en' : 'hi',
+  })
   return <LanguageContext.Provider value={settings.preferences.language}>
-    <Workspace settings={settings}/>
+    <AccessGate toggleLanguage={toggleLanguage}>
+      {role => <Workspace settings={settings} role={role} toggleLanguage={toggleLanguage}/>}
+    </AccessGate>
   </LanguageContext.Provider>
 }
 
-function Workspace({ settings }: { settings: ReturnType<typeof usePreferences> }) {
+function Workspace({ settings, role, toggleLanguage }: {
+  settings: ReturnType<typeof usePreferences>, role: Role | null, toggleLanguage: () => void,
+}) {
   const t = useText()
   const now = useClock()
   const [{ journey, refreshKey }, setSession] = useState<{ journey?: Journey, refreshKey: number }>({ refreshKey: 0 })
-  const [screen, setScreen] = useState<Screen>('Care journey')
+  const initial = role === 'caretaker' ? 'Caretaker'
+    : role === 'primary' || role === 'covering' ? 'Clinician view' : 'Care journey'
+  const [screen, setScreen] = useState<Screen>(initial)
+  const [cloud, setCloud] = useState<Capabilities>({ bedrock: false, external: false })
   const [modal, setModal] = useState<DialogType>()
   const [error, setError] = useState('')
   const [currentAction, setCurrentAction] = useState<Action | null>(null)
@@ -94,10 +92,14 @@ function Workspace({ settings }: { settings: ReturnType<typeof usePreferences> }
   const pending = useRef(false)
 
   useEffect(() => {
+    if (role === 'patient') getCapabilities().then(setCloud).catch(() => setError(t(
+      'Cloud options could not be loaded. Reload to try again.', 'क्लाउड विकल्प उपलब्ध नहीं हैं। फिर से लोड करें।')))
     getFeatures().then(features => setSpeech(features.speech)).catch(() => setSpeech(false))
   }, [])
 
   function navigate(next: Screen) {
+    if (role && role !== 'patient' && next !== initial) return
+    if (role === 'patient' && (next === 'Caretaker' || next === 'Clinician view')) return
     setScreen(next)
     if (next !== screen) {
       if (pending.current) setChangedScreen(true)
@@ -189,7 +191,7 @@ function Workspace({ settings }: { settings: ReturnType<typeof usePreferences> }
   })
   return <PendingAction.Provider value={changedScreen ? null : currentAction}>
     <Shell screen={screen} journey={journey} busy={busy} unread={today.unread} open={open} navigate={navigate}
-      toggleLanguage={() => settings.setPreferences({ ...settings.preferences, language: settings.preferences.language === 'hi' ? 'en' : 'hi' })}/>
+      toggleLanguage={toggleLanguage} role={role}/>
     <main className="wrap">
       {backgroundAction && screen !== 'Care journey' && <div className="background-progress">
         <ActionProgress pending={backgroundAction}/>
@@ -233,10 +235,10 @@ function Workspace({ settings }: { settings: ReturnType<typeof usePreferences> }
             {backgroundAction ? <section className="panel pending-call">
               <h2>{journey.patient.name}</h2>
               <ActionProgress pending={backgroundAction}/>
-            </section> : <Call key={journey.id + refreshKey} journey={journey} busy={busy} act={act} speech={speech} greeting={greeting}
+            </section> : <Call key={journey.id + refreshKey} journey={journey} busy={busy} act={act} speech={speech} greeting={greeting} restricted={!!role} bedrockAvailable={cloud.bedrock}
               available={available} toClinician={() => navigate('Clinician view')} onActive={setInCall}
               pausedByDialog={!!modal} showLog={() => navigate('Activity log')}/>}
-            <Activity journey={journey} busy={busy} connect={() => open('wearable')}/>
+            <Activity journey={journey} linkToCall={!backgroundAction} busy={busy} connect={() => open('wearable')}/>
           </div>
           <aside className="column">
             {(inCall || journey.stage !== 'ready' && journey.stage !== 'complete') && <Timeline journey={journey} inCall={inCall}/>}
@@ -254,15 +256,17 @@ function Workspace({ settings }: { settings: ReturnType<typeof usePreferences> }
         <Activity journey={journey} busy={busy} connect={() => open('wearable')}/>
         <HealthTimeline journey={journey}/>
       </div>}
-      {journey && screen === 'Clinician view' && <Clinician journey={journey} busy={busy} onJourney={toJourney}
+      {journey && screen === 'Clinician view' && <Clinician restricted={!!role} journey={journey} busy={busy} onJourney={toJourney}
         onPrescribe={async prescription => Boolean(await act({ action: 'prescribe', prescription }))}
         onReply={async reply => { await act({ action: 'reply', reply }) }}/>}
-      {journey && screen === 'Caretaker' && <CaretakerInbox journey={journey} busy={busy} act={act}
+      {journey && screen === 'Caretaker' && <CaretakerInbox restricted={!!role} journey={journey} busy={busy} act={act}
         manage={() => open('caretaker')} back={toJourney}/>}
-      {journey && screen === 'Activity log' && <Log journey={journey} back={toJourney} />}
+      {journey && screen === 'Activity log' && <Log journey={journey} back={toJourney}
+        preparing={currentAction?.action === 'grant' || currentAction?.action === 'return'
+          || (currentAction?.action === 'report' && currentAction.doctorAvailable)}/>}
       {journey && <DemoNote/>}
     </main>
-    {modal && journey && <Modal key={modal} kind={modal} today={today} now={now} settings={settings} close={() => { setModal(undefined); setError('') }}
+    {modal && journey && <Modal restricted={!!role} externalAvailable={cloud.external} key={modal} kind={modal} today={today} now={now} settings={settings} close={() => { setModal(undefined); setError('') }}
       open={open} journey={journey} busy={busy} act={act} inCall={inCall} error={error}
       navigate={navigate} available={available} setAvailable={setAvailable}/>}
   </PendingAction.Provider>
