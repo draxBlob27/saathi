@@ -18,7 +18,9 @@ test('the judge link opens with a completed consultation and a visible caretaker
   await expect(update).toContainText('Anjali Sharma · Daughter')
   await expect(update).toContainText('Latest daily report')
   await expect(update).toContainText('Urgent check-in requested')
+  await expect(update).toContainText('Consultation summary shared')
   await expect(update).toContainText('620 steps')
+  await expect(update).not.toContainText('Demo tablet (sample)')
 
   await expect(page.getByText('Hindi callback', { exact: true })).toBeVisible()
   await expect(page.getByText('Please come to the clinic today and bring your prescriptions.', { exact: true })).toBeVisible()
@@ -46,6 +48,10 @@ test('the judge link opens with a completed consultation and a visible caretaker
   await expect(page.getByRole('heading', { name: 'Caretaker inbox' })).toBeVisible()
   await expect(page.getByText('Daily wellbeing summary', { exact: true })).toBeVisible()
   await expect(page.getByText('Emergency check-in requested', { exact: true })).toBeVisible()
+  const consultation = page.getByRole('region', { name: 'Consultation summary' })
+  await expect(consultation).toContainText(/visit the clinic today/i)
+  await expect(consultation).toContainText('Demo tablet (sample)')
+  await expect(consultation).not.toContainText('Fictional example for the walkthrough.')
   await button(page, 'Activity log').click()
   await expect(page.getByRole('region', { name: 'Handoff execution' }).getByRole('button', { name: /Prepare handoff/ })).toBeVisible()
   const initial = await readJourney(page)
@@ -130,6 +136,7 @@ test('Hindi scenario controls work on a small screen', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'देखभालकर्ता की ताज़ा जानकारी' })).toContainText('Anjali Sharma · बेटी')
   await expect(page.getByRole('region', { name: 'देखभालकर्ता की ताज़ा जानकारी' })).toContainText('ताज़ा दैनिक रिपोर्ट')
   await expect(page.getByRole('region', { name: 'देखभालकर्ता की ताज़ा जानकारी' })).toContainText('620 कदम')
+  await expect(page.getByRole('region', { name: 'देखभालकर्ता की ताज़ा जानकारी' })).toContainText('परामर्श का सारांश साझा हुआ')
   expect(await page.locator('html').evaluate(html => html.scrollWidth)).toBeLessThanOrEqual(320)
 
   await choices.getByRole('button', { name: 'नया सफ़र शुरू करें' }).click()
@@ -137,4 +144,36 @@ test('Hindi scenario controls work on a small screen', async ({ page }) => {
   await expect(dialog.getByRole('button', { name: 'रद्द करें' })).toBeFocused()
   await dialog.getByRole('button', { name: 'नया सफ़र शुरू करें' }).click()
   await expect(button(page, 'कॉल उठाएँ')).toBeVisible()
+})
+
+test('the latest consultation stays visible when daily reports are off', async ({ page }) => {
+  let previousConsultation = false
+  await page.route('**/api/journey?demo=judge', async route => {
+    const response = await route.fetch()
+    const journey: Journey = await response.json()
+    const consultation = journey.notifications.find(notice => notice.kind === 'consultation')
+    if (!consultation) throw new Error('The demo fixture is missing its consultation summary.')
+    await route.fulfill({ response, json: {
+      ...journey,
+      caretaker: { ...journey.caretaker, daily: false },
+      notifications: [previousConsultation ? { ...consultation, id: 'consultation-previous' } : consultation,
+        ...journey.notifications.filter(notice => notice.kind === 'emergency')],
+    } })
+  })
+  await page.goto('/?demo=judge')
+  const update = page.getByRole('region', { name: 'Latest caretaker update' })
+  await expect(update).toContainText('Consultation summary shared')
+  await expect(update).not.toContainText('Urgent check-in requested')
+  await expect(update).not.toContainText('Demo tablet (sample)')
+  await update.getByRole('button', { name: 'Open caretaker inbox' }).click()
+  await expect(page.getByRole('region', { name: 'Consultation summary' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Daily reports' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Emergency alerts' })).toBeVisible()
+
+  previousConsultation = true
+  await page.reload()
+  await expect(update).toBeVisible()
+  await expect(update).not.toContainText('Consultation summary shared')
+  await update.getByRole('button', { name: 'Open caretaker inbox' }).click()
+  await expect(page.getByRole('region', { name: 'Consultation summary' })).toBeVisible()
 })

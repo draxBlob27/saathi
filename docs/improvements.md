@@ -45,3 +45,18 @@ Both links resume the existing journey when a session is already active.
 Use **Explore completed journey** or **Start a fresh journey** to switch.
 After confirmation, only that browser session’s demo data is replaced.
 The switches are unavailable in signed-in care spaces.
+
+## Improvement 3 — Ask before sharing the consultation with a caretaker
+
+**Status** — Implemented
+
+During a call with a linked caretaker, Saathi asks in Hindi whether to share
+this consultation. This choice is separate from permission to contact the
+covering doctor. Skipping the audio only reveals the choices.
+
+If the patient chooses **Yes, share this summary**, the doctor's reply and
+a summary of any prescriptions from this consultation appear immediately
+in the caretaker's Saathi inbox. A later prescription updates that entry.
+Choosing **Don’t share** leaves daily reports and urgent alerts unchanged.
+Removing or replacing the caretaker cancels pending sharing. Each new call
+requires a new decision. The summary is never published to SNS.

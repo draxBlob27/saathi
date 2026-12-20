@@ -49,7 +49,7 @@ def view(journey: Journey, user: Principal | None) -> Journey:
         restricted.caretaker = journey.caretaker
         restricted.notifications = [
             n for n in journey.notifications
-            if (journey.caretaker.daily if n.kind == "daily" else journey.caretaker.emergency)
+            if journey.caretaker.receives(n.kind)
         ]
     if user.role in {"primary", "covering"} and journey.recipient == user.role:
         try:

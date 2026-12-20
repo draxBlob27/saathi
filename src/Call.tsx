@@ -14,6 +14,7 @@ const alternatives: Partial<Record<Clip, { speaker: string, hindi: string, engli
 const english: Record<Clip, string> = {
   intro: 'Hello Savita ji, this is Saathi. How are you feeling today?',
   report: 'It was very foggy yesterday. Today it was hard even to get out of bed. My knees have hurt more for three days. Could you tell my doctor?',
+  caretakerConsent: 'When the doctor replies, may I send your caretaker a summary of the advice and any prescription right away?',
   consent: 'Dr. Meera Rao is away. May I share your message, treatment history and past prescriptions with Dr. Arjun Sen? This includes your latest wearable readings if available.',
   grant: 'Yes, you can tell Dr. Sen.',
   decline: 'No, I’ll wait for Dr. Rao.',
@@ -98,6 +99,10 @@ export function Call({ restricted, bedrockAvailable, journey, available, busy, a
   const [muted, setMuted] = useState(false)
   const [recordingMode, setRecordingMode] = useState(false)
   const [promptPending, setPromptPending] = useState(false)
+  const [pendingReport, setPendingReport] = useState<{ transcript?: string, name: string, relationship: string }>()
+  const askingCaretaker = clip === 'caretakerConsent'
+  const sameCaretaker = !!journey.caretaker && journey.caretaker.name === pendingReport?.name
+    && journey.caretaker.relationship === pendingReport.relationship
   const audio = useRef<HTMLAudioElement>(null)
   const captionOnly = useRef(false)
   const { stage, reply, patient, doctor } = journey
@@ -151,7 +156,7 @@ export function Call({ restricted, bedrockAvailable, journey, available, busy, a
   function play(next: Clip) {
     const player = audio.current!
     setClip(next)
-    if (next === 'consent') setPromptPending(true)
+    if (next === 'consent' || next === 'caretakerConsent') setPromptPending(true)
     const { src } = dialogue(next)
     if (player.getAttribute('src') !== src || playback === 'error') {
       setElapsed(0)
@@ -165,10 +170,24 @@ export function Call({ restricted, bedrockAvailable, journey, available, busy, a
     })
   }
 
-  async function sendReport(transcript?: string) {
-    const result = await act({ action: 'report', doctorAvailable: available, transcript, ...(bedrock && { bedrock: true }) })
+  function reviewReport(transcript?: string) {
+    if (!journey.caretaker) return sendReport(transcript)
+    const { name, relationship } = journey.caretaker
+    setPendingReport({ transcript, name, relationship })
+    setRecordingMode(false)
+    play('caretakerConsent')
+  }
+
+  async function sendReport(transcript?: string, shareWithCaretaker = false) {
+    if (shareWithCaretaker && (!sameCaretaker || !askingCaretaker || promptPending)) return
+    audio.current?.pause()
+    const result = await act({
+      action: 'report', doctorAvailable: available, transcript,
+      ...(shareWithCaretaker && { shareWithCaretaker: true }), ...(bedrock && { bedrock: true }),
+    })
     if (result && audio.current) {
       onActive(false)
+      setPendingReport(undefined)
       setRecordingMode(false)
       play(result.stage === 'consent' ? 'consent' : 'primary')
     }
@@ -182,8 +201,8 @@ export function Call({ restricted, bedrockAvailable, journey, available, busy, a
     if (skipped) player.currentTime = 0
     setPlayback('paused')
     if (clip === 'intro') play('report')
-    if (clip === 'report') await sendReport()
-    if (clip === 'consent') setPromptPending(false)
+    if (clip === 'report') await reviewReport()
+    if (clip === 'consent' || askingCaretaker) setPromptPending(false)
     if (clip === 'grant') play('shared')
     if (clip === 'decline') play('waiting')
     if (clip === 'visit' || clip === 'phone') play(hasNewPrescription ? 'prescription' : 'followup')
@@ -209,7 +228,7 @@ export function Call({ restricted, bedrockAvailable, journey, available, busy, a
   )
   const followUpDate = journey.followUpAt && new Date(journey.followUpAt).toLocaleDateString(t('en-IN', 'hi-IN'),
     { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
-  const nextAvailable = stage === 'ready' || clip === 'grant' || clip === 'decline' || callback || promptPending
+  const nextAvailable = (stage === 'ready' && !askingCaretaker) || clip === 'grant' || clip === 'decline' || callback || promptPending
   const line = clip && dialogue(clip)
   return (
     <section className="call" id="patient-call" tabIndex={-1} aria-label={t('Hindi call', 'हिंदी कॉल')}>
@@ -253,7 +272,7 @@ export function Call({ restricted, bedrockAvailable, journey, available, busy, a
             {!recordingMode && sound}
           </div>
           {recordingMode ? (
-            <VoiceInput journeyId={journey.id} patientName={firstName} doctorName={doctorName} busy={busy} onSubmit={sendReport}
+            <VoiceInput journeyId={journey.id} patientName={firstName} doctorName={doctorName} busy={busy} onSubmit={reviewReport}
               pausedByDialog={pausedByDialog}
               onFallback={() => { setRecordingMode(false); play('report') }}/>
           ) : <>
@@ -278,12 +297,32 @@ export function Call({ restricted, bedrockAvailable, journey, available, busy, a
             {playback === 'error' && <p className="audio-error" role="alert">{t('Audio unavailable. Press play to retry or follow the captions.', 'आवाज़ उपलब्ध नहीं है। फिर से सुनने के लिए प्ले दबाएँ या बातचीत पढ़ें।')}</p>}
             <div className="caption" aria-live="polite" aria-atomic="true">
               <div className="speaker"><AudioLines size={18} aria-hidden="true"/>{line.speaker}</div>
-              <p lang="hi" id={clip === 'consent' ? disclosureId + '-hi' : undefined}>{line.hindi}</p>
-              <p lang="en" id={clip === 'consent' ? disclosureId : undefined}>{line.english}</p>
+              <p lang="hi" id={clip === 'consent' || askingCaretaker ? disclosureId + '-hi' : undefined}>{line.hindi}</p>
+              <p lang="en" id={clip === 'consent' || askingCaretaker ? disclosureId : undefined}>{line.english}</p>
             </div>
           </>}
           <PendingStatus actions={['report', 'finish']}/>
-          {speech && stage === 'ready' && !recordingMode && (
+          {askingCaretaker && pendingReport && stage === 'ready' && (
+            <div className="decision">
+              <p>{!sameCaretaker
+                ? t('Your caretaker changed. Continue without sharing this summary.', 'देखभालकर्ता बदल गया है। यह सारांश साझा किए बिना आगे बढ़ें।')
+                : restricted
+                ? t('This consultation only. All caretaker accounts on your care team can read this summary in Saathi.',
+                    'सिर्फ़ इस बार। आपकी टीम के सभी देखभालकर्ता अपने साथी खाते में यह सारांश पढ़ सकेंगे।')
+                : t(`This consultation only · ${pendingReport.name}’s Saathi inbox. Daily reports and urgent alerts won’t change.`,
+                    `सिर्फ़ इस बार · ${pendingReport.name} के साथी इनबॉक्स में। दैनिक रिपोर्ट और ज़रूरी अलर्ट पहले जैसे रहेंगे।`)}</p>
+              <div className="action-row">
+                {sameCaretaker && <button className="primary" disabled={busy || promptPending}
+                  aria-describedby={t(disclosureId, disclosureId + '-hi')} onClick={() => sendReport(pendingReport.transcript, true)}>
+                  <Check size={17}/> {t('Yes, share this summary', 'हाँ, यह सारांश भेजें')}
+                </button>}
+                <button className="outline" disabled={busy || promptPending} onClick={() => sendReport(pendingReport.transcript)}>
+                  {t('Don’t share', 'साझा न करें')}
+                </button>
+              </div>
+            </div>
+          )}
+          {speech && stage === 'ready' && !recordingMode && !askingCaretaker && (
             <button className="link record-own" disabled={busy} onClick={() => {
               audio.current?.pause()
               setPlayback('paused')

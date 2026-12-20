@@ -3,7 +3,7 @@ from time import perf_counter
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from server.care import (
     INDIA_TIME,
@@ -20,6 +20,7 @@ from server.care import (
     send_daily,
     send_emergency,
     set_caretaker,
+    share_consultation,
 )
 from server.handoff import build_packet
 from server.metrics import Reading, demo_readings
@@ -72,6 +73,7 @@ class Journey(BaseModel):
     doctorAvailable: bool = False
     customReport: bool = False
     consent: Literal["pending", "granted", "declined"] | None = None
+    shareWithCaretaker: bool = False
     recipient: Recipient | None = None
     handoffMs: int | None = None
     reply: ClinicianReply | None = None
@@ -130,6 +132,7 @@ class Action(BaseModel):
     transcript: Transcript | None = None
     bedrock: bool = False
     captionOnly: bool = False
+    shareWithCaretaker: bool = False
     patient: PatientInput | None = None
     doctor: DoctorInput | None = None
     caretaker: Caretaker | None = None
@@ -150,6 +153,12 @@ class Action(BaseModel):
         if isinstance(value, str) and "T" in value:
             return datetime.fromisoformat(value)
         raise ValueError("Enter an ISO timestamp with a time zone for the reminder.")
+
+    @model_validator(mode="after")
+    def check_caretaker_consent(self) -> "Action":
+        if self.action != "report" and "shareWithCaretaker" in self.model_fields_set:
+            raise ValueError("Caretaker sharing can only be chosen for a new report.")
+        return self
 
 
 class TransitionError(Exception):
@@ -332,6 +341,7 @@ def apply_action(
             started = perf_counter()
             journey.doctorAvailable = action.doctorAvailable
             journey.customReport = action.transcript is not None
+            journey.shareWithCaretaker = action.shareWithCaretaker and journey.caretaker is not None
             if journey.patient.demo and not journey.customReport:
                 detail = "Savita asked Saathi to tell her doctor about three days of increased knee pain."
             else:
@@ -399,6 +409,7 @@ def apply_action(
                 else f"The clinician asked to speak with {journey.patient.name} by phone."
             )
             journey.add_event("Clinician replied", detail)
+            share_consultation(journey)
         case "prescribe":
             if action.role is None or action.prescription is None:
                 raise InvalidCareActionError("Select the clinician and enter the prescription details.")
@@ -409,6 +420,7 @@ def apply_action(
             )
             journey.prescriptions.insert(0, prescription)
             journey.add_event("Prescription sent", f"{clinician} sent a prescription to the patient.")
+            share_consultation(journey)
         case "finish":
             if journey.stage != "replied":
                 raise TransitionError("A clinician reply is needed before this callback.")

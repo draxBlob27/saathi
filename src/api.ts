@@ -50,7 +50,8 @@ export interface Prescription extends PrescriptionInput {
 
 export interface CareNotice {
   id: string
-  kind: 'daily' | 'emergency'
+  kind: 'daily' | 'emergency' | 'consultation'
+  detailHi?: string | null
   at: string
   title: string
   detail: string
@@ -120,6 +121,7 @@ export interface Journey {
   stage: 'ready' | 'consent' | 'waiting' | 'review' | 'replied' | 'complete'
   doctorAvailable: boolean
   customReport: boolean
+  shareWithCaretaker?: boolean
   consent: 'pending' | 'granted' | 'declined' | null
   recipient: 'primary' | 'covering' | null
   handoffMs: number | null
@@ -166,7 +168,7 @@ export type Action =
   | { action: 'daily' | 'emergency' | 'read' | 'restore' | 'disconnect' }
   | { action: 'sync', reading: Reading }
   | { action: 'prescribe', prescription: PrescriptionInput }
-  | { action: 'report', doctorAvailable: boolean, transcript?: string, bedrock?: boolean }
+  | { action: 'report', doctorAvailable: boolean, transcript?: string, bedrock?: boolean, shareWithCaretaker?: boolean }
   | { action: 'grant' | 'decline' | 'return' | 'reset' }
   | { action: DemoScenarioAction }
   | { action: 'finish', captionOnly: boolean }

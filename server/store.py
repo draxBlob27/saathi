@@ -206,7 +206,7 @@ def _sync_delivery(
         [
             (notice.id, token_hash, notice.kind, now.timestamp())
             for notice in journey.notifications
-            if notice.id not in existing_ids and preferences[notice.kind]
+            if notice.id not in existing_ids and preferences.get(notice.kind, False)
         ],
     )
 

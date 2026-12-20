@@ -29,7 +29,7 @@ Open the app on port 3000. For frontend development, run `npm run dev` in anothe
 
 ### Patient walkthrough
 
-For a new browser session, open `/` to record from the start or `/?demo=judge` to explore a completed consultation. The completed example includes the callback, follow-up, prescription, reminders, previous check-ins, Strands activity log and caretaker Anjali’s daily report and urgent check-in. Caretaker messages stay inside the demo.
+For a new browser session, open `/` to record from the start or `/?demo=judge` to explore a completed consultation. The completed example includes the callback, follow-up, prescription, reminders, previous check-ins, Strands activity log and caretaker Anjali’s consultation summary, daily report and urgent check-in. Caretaker messages stay inside the demo.
 
 Both links resume an existing session. On **Patient**, choose **Start a fresh journey** or **Explore completed journey** and confirm to replace that browser session’s demo data. Other visitors keep their own progress. These controls are only available in the shared demo without Cognito sign-in.
 
@@ -45,9 +45,9 @@ The **Notifications** center shows demo updates and can take you to the related 
 
 ### Try a care call
 
-1. **Answer call** and listen to the Hindi dialogue with English captions. The two low step counts are identical. Savita explains why the mornings were different.
+1. **Answer call** and listen to the Hindi dialogue with English captions. The two low step counts are identical. Savita explains why the mornings were different. If a caretaker is linked, choose **Yes, share this summary** or **Don’t share** for this consultation only.
 2. **Share with Dr. Sen** after the consent question. **Activity log** shows the local Strands run and packet preparation time. Switch to **Doctor** to open a source record and review the uncertainties.
-3. Choose a clinician reply, then **Continue to callback** and **Call Savita back**. The Hindi reply reflects that choice. Completing the simulation schedules a check-in for 5 PM the next day in India.
+3. Send a clinician reply. If Savita opted in, open **Caretaker** to see the advice and prescription summary immediately. Any prescription added later in the same consultation updates that entry. The transcript and free-text instructions stay private. Return to **Doctor**, then select **Continue to callback** and **Call Savita back**. The Hindi reply reflects that choice. Completing the simulation schedules a check-in for 5 PM the next day in India.
 4. **Restart scenario** and try **Wait for Dr. Rao**. The covering view stays locked. Select **Dr. Rao returns** to continue with her. To reach her directly, choose **Doctor available** under **Scenario** before answering.
 
 While a request runs, Saathi shows a short message next to the action after 180 ms. Longer waits can show a rotating hint. The original announcement stays available to screen readers, and reduced motion keeps the message still. The app accepts one update at a time. You can switch views during the update. Background checks for changes in other tabs run quietly every five seconds while this tab is visible.

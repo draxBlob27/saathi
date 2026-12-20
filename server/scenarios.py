@@ -17,8 +17,10 @@ def completed_journey() -> tuple[Journey, dict]:
         action = Action(id=journey.id, version=journey.version, **fields)
         journey, packet = apply_action(journey, packet, action)
 
+    caretaker = Caretaker(name="Anjali Sharma", relationship="Daughter", daily=False, emergency=True)
+    advance(action="caretaker", caretaker=caretaker)
     # Run the same local Strands handoff as the interactive sample call.
-    advance(action="report")
+    advance(action="report", shareWithCaretaker=True)
     advance(action="grant")
     advance(action="prescribe", role="covering", prescription=PrescriptionInput(
         medicine="Demo tablet (sample)", dosage="Sample dose", frequency="Sample schedule",
@@ -44,9 +46,7 @@ def completed_journey() -> tuple[Journey, dict]:
             mood=1, pain=pain, sleep=1, appetite=0, mobility=mobility, note=note,
         ))
 
-    advance(action="caretaker", caretaker=Caretaker(
-        name="Anjali Sharma", relationship="Daughter", daily=True, emergency=True,
-    ))
+    advance(action="caretaker", caretaker=caretaker.model_copy(update={"daily": True}))
     advance(action="emergency")
     journey.version = 0
     assert packet is not None

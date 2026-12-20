@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, Bell, CalendarDays, CheckCheck, HeartHandshake, Settings2, ShieldCheck, Siren, UserRoundPlus } from 'lucide-react'
+import { ArrowLeft, Bell, CalendarDays, CheckCheck, ClipboardList, HeartHandshake, Settings2, ShieldCheck, Siren, UserRoundPlus } from 'lucide-react'
 import type { CareNotice } from './api'
 import { useText } from './language'
 import { ActionLabel } from './Progress'
@@ -91,6 +91,7 @@ export function CaretakerInbox({ journey, act, busy, manage, back, restricted = 
   const { caretaker, notifications, patient } = journey
   const alerts = notifications.filter(item => item.kind === 'emergency')
   const reports = notifications.filter(item => item.kind === 'daily')
+  const consultations = notifications.filter(item => item.kind === 'consultation')
   const unread = notifications.filter(item => !item.read).length
 
   return <div className="caretaker-page">
@@ -122,6 +123,7 @@ export function CaretakerInbox({ journey, act, busy, manage, back, restricted = 
       <div className="caretaker-grid">
         <div className="caretaker-updates">
           {caretaker.emergency && <NoticeGroup kind="emergency" notices={alerts} />}
+          {consultations.length > 0 && <NoticeGroup kind="consultation" notices={consultations} />}
           {caretaker.daily && <NoticeGroup kind="daily" notices={reports} />}
         </div>
         <aside className="caretaker-card caretaker-sharing" aria-labelledby="caretaker-sharing-heading">
@@ -148,6 +150,7 @@ export function CaretakerInbox({ journey, act, busy, manage, back, restricted = 
 export function NoticeDetail({ notice }: { notice: CareNotice }) {
   const t = useText()
   const text = notice.detail
+  if (notice.kind === 'consultation') return <span lang={t('en', notice.detailHi ? 'hi' : 'en')}>{t(text, notice.detailHi ?? text)}</span>
   if (notice.kind === 'emergency') return t(text, text.replace(/ requested an urgent check-in[.]$/, ' ने तुरंत हाल पूछने का अनुरोध किया है।'))
   const en = text.replace('IST (simulated) ·', 'IST (sample wearable data) ·')
   const boundary = en.indexOf(' · ')
@@ -169,19 +172,23 @@ export function NoticeDetail({ notice }: { notice: CareNotice }) {
 function NoticeGroup({ kind, notices }: { kind: CareNotice['kind'], notices: CareNotice[] }) {
   const t = useText()
   const time = new Intl.DateTimeFormat(t('en-IN', 'hi-IN'), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })
-  const emergency = kind === 'emergency'
-  const Icon = emergency ? Siren : CalendarDays
-  const headingId = emergency ? 'caretaker-alerts' : 'caretaker-reports'
+  const labels = {
+    emergency: { Icon: Siren, heading: t('Emergency alerts', 'आपात अलर्ट'), titleHi: 'तुरंत हाल पूछने का अनुरोध', empty: t('No emergency alerts yet.', 'अभी कोई आपात अलर्ट नहीं है।') },
+    daily: { Icon: CalendarDays, heading: t('Daily reports', 'दैनिक रिपोर्टें'), titleHi: 'सेहत का दैनिक सारांश', empty: t('No daily reports yet.', 'अभी कोई दैनिक रिपोर्ट नहीं है।') },
+    consultation: { Icon: ClipboardList, heading: t('Consultation summary', 'परामर्श का सारांश'), titleHi: '', empty: '' },
+  }
+  const { Icon, heading, titleHi, empty } = labels[kind]
+  const headingId = 'caretaker-notices-' + kind
   return <section className={`caretaker-card caretaker-notices caretaker-notices-${kind}`} aria-labelledby={headingId}>
     <header>
       <span className="caretaker-icon"><Icon size={20} aria-hidden="true" /></span>
-      <h2 id={headingId}>{emergency ? t('Emergency alerts', 'आपात अलर्ट') : t('Daily reports', 'दैनिक रिपोर्टें')}</h2>
+      <h2 id={headingId}>{heading}</h2>
     </header>
     {notices.length ? <ul className="caretaker-notice-list">
       {notices.map(item => <li key={item.id} className={item.read ? undefined : 'caretaker-notice-unread'}>
         <article>
           <div className="caretaker-notice-head">
-            <h3>{t(item.title, emergency ? 'तुरंत हाल पूछने का अनुरोध' : 'सेहत का दैनिक सारांश')}</h3>
+            {kind !== 'consultation' && <h3>{t(item.title, titleHi)}</h3>}
             {!item.read && <span className="caretaker-new">{t('New', 'नया')}</span>}
           </div>
           <time dateTime={item.at}>{time.format(new Date(item.at))} {t('IST', 'भारतीय समय')}</time>
@@ -189,7 +196,7 @@ function NoticeGroup({ kind, notices }: { kind: CareNotice['kind'], notices: Car
         </article>
       </li>)}
     </ul> : <div className="caretaker-notices-empty">
-      <p>{emergency ? t('No emergency alerts yet.', 'अभी कोई आपात अलर्ट नहीं है।') : t('No daily reports yet.', 'अभी कोई दैनिक रिपोर्ट नहीं है।')}</p>
+      <p>{empty}</p>
     </div>}
   </section>
 }

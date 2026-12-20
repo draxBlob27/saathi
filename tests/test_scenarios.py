@@ -62,7 +62,10 @@ def test_judge_entry_runs_local_handoff_and_persists_with_browser_session(tmp_pa
         assert {entry["kind"] for entry in completed["milestones"]} == {"report", "grant", "reply", "finish"}
         caretaker = completed["caretaker"]
         assert caretaker["name"] and caretaker["relationship"] and not caretaker["external"]
-        assert [item["kind"] for item in completed["notifications"]] == ["emergency", "daily"]
+        assert completed["shareWithCaretaker"] is True
+        assert [item["kind"] for item in completed["notifications"]] == ["emergency", "daily", "consultation"]
+        assert "Follow-up scheduled" in completed["notifications"][1]["detail"]
+        assert rx["medicine"] in completed["notifications"][2]["detailHi"]
         assert packet(judge, completed).json()["assistance"] == "local"
         assert packet(judge, completed, role="primary").status_code == 403
         assert packet(recording, completed).status_code == 403
@@ -120,7 +123,7 @@ def test_judge_caretaker_remains_local_during_scheduled_report(tmp_path, monkeyp
         now = datetime.combine(next_day, time(9), INDIA_TIME)
         assert store.deliver_due_daily(path, now, delivery_settings=settings) == 1
         updated = judge.get("/api/journey").json()
-        assert len(updated["notifications"]) == 3 and not updated["caretaker"]["external"]
+        assert len(updated["notifications"]) == 4 and not updated["caretaker"]["external"]
         with store.connect(path) as connection:
             assert connection.execute("SELECT COUNT(*) FROM delivery_outbox").fetchone() == (0,)
         assert delivery.flush(path, settings, now=now) == 0

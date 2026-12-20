@@ -76,3 +76,48 @@ test('the covering clinician can issue a prescription before or after replying',
   await delivery.getByRole('button', { name: 'View inbox' }).click()
   await expect(page.getByRole('button', { name: /Fictional sample B/ })).toBeVisible()
 })
+
+for (const allow of [true, false]) {
+  test(`caretaker summary is ${allow ? 'sent with the reply' : 'withheld'} independently of doctor consent`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const journey = await (await page.request.get('/api/journey')).json()
+    const linked = await page.request.post('/api/action', { data: {
+      id: journey.id, version: journey.version, action: 'caretaker',
+      caretaker: { name: 'Anjali Sharma', relationship: 'Daughter', daily: true, emergency: true },
+    } })
+    expect(linked.ok()).toBe(true)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await page.goto('/')
+    await button('Answer call').click()
+    await button('Skip line').click()
+    await button('Skip line').click()
+    await expect(page.locator('.call audio')).toHaveAttribute('src', '/audio/caretakerConsent.mp3')
+    await expect(page.locator('.call')).toContainText('Anjali Sharma')
+    await expect(page.locator('.call')).toContainText('पर्चे का सार')
+    await expect(button('Yes, share this summary')).toBeDisabled()
+    await expect(button('Share with Dr. Sen')).toHaveCount(0)
+    await button('Skip line').click()
+    await button(allow ? 'Yes, share this summary' : 'Don’t share').click()
+    await expect(button('Share with Dr. Sen')).toBeDisabled()
+    await button('Skip line').click()
+    await button('Share with Dr. Sen').click()
+    await button('Open clinician view').click()
+    await sendPrescription(page, 'Example medicine')
+    const before = await (await page.request.get('/api/journey')).json()
+    expect(before.notifications.map((n: {kind: string}) => n.kind)).toEqual(['daily'])
+    await page.getByRole('radio', { name: /Visit the clinic today/ }).check()
+    await button('Send reply').click()
+    await expect(page.getByText('Reply sent', { exact: true })).toBeVisible()
+    await button('Caretaker').click()
+    await expect(page.getByText('Daily wellbeing summary')).toBeVisible()
+    await expect(page.getByText(/Example medicine/)).toHaveCount(allow ? 1 : 0)
+    if (allow) {
+      await expect(page.getByText(/Example medicine/)).toContainText(/clinic/i)
+      await expect(page.getByText(/Example medicine/)).toContainText('Example dose')
+      await expect(page.getByText(/Fictional instructions for the demo/)).toHaveCount(0)
+      await page.reload()
+      await button('Caretaker').click()
+      await expect(page.getByText(/Example medicine/)).toHaveCount(1)
+    }
+  })
+}
