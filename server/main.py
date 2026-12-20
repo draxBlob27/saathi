@@ -29,6 +29,7 @@ from server.journey import (
     apply_action,
     check_clinician_access,
 )
+from server.scenarios import completed_journey
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -158,7 +159,9 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         return JSONResponse(status_code=422, content={"detail": str(exc)})
 
     @app.get("/api/journey")
-    def get_journey(request: Request, response: Response, session: SessionCookie = None) -> Journey:
+    def get_journey(
+        request: Request, response: Response, session: SessionCookie = None, demo: str | None = None
+    ) -> Journey:
         user = account(request)
         if user:
             with store.connect(db_path) as connection:
@@ -178,9 +181,9 @@ def create_app(db_path: Path | None = None) -> FastAPI:
                 return saved[0]
 
         session = secrets.token_urlsafe(32)
-        journey = Journey()
+        journey, packet = completed_journey() if demo == "judge" else (Journey(), None)
         with store.connect(db_path, write=True) as connection:
-            store.create(connection, hash_token(session), journey)
+            store.create(connection, hash_token(session), journey, packet)
         response.set_cookie(
             COOKIE_NAME,
             session,
@@ -281,7 +284,7 @@ def create_app(db_path: Path | None = None) -> FastAPI:
             # Only these operations can invoke Strands. Recheck the revision before
             # saving, including scheduled reports, which don't change the version.
             prepared = None
-            if action.action in {"grant", "return"} or (action.action == "report" and action.doctorAvailable):
+            if action.action in {"grant", "return", "explore"} or (action.action == "report" and action.doctorAvailable):
                 with store.connect(db_path) as connection:
                     saved = store.load(connection, token_hash)
                 if not saved:
@@ -297,10 +300,11 @@ def create_app(db_path: Path | None = None) -> FastAPI:
                     if current.id != action.id or current.version != action.version:
                         raise TransitionError("This journey has changed. Refresh and try again.")
                     journey, packet = prepared
-                    journey.notifications = current.notifications
-                    journey.lastDailyOn = current.lastDailyOn
-                    journey.events.extend(current.events[previous_event_count:])
-                    journey.events.sort(key=lambda event: event.at)
+                    if action.action != "explore":
+                        journey.notifications = current.notifications
+                        journey.lastDailyOn = current.lastDailyOn
+                        journey.events.extend(current.events[previous_event_count:])
+                        journey.events.sort(key=lambda event: event.at)
                 else:
                     journey, packet = apply_action(*saved, action)
                 store.save(connection, token_hash, journey, packet, delivery_settings=notifications)

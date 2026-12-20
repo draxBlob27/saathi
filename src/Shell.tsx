@@ -3,12 +3,12 @@ import {
   Languages, Pill, RotateCcw, Settings2, Stethoscope, UserRound, UserRoundPlus,
 } from 'lucide-react'
 import { SignOut } from './SignIn'
-import type { Journey, Role } from './api'
+import type { DemoScenarioAction, Journey, Role } from './api'
 import { useText } from './language'
 
 export type Screen = 'Care journey' | 'Medicines' | 'Health' | 'Profile' | 'Clinician view' | 'Caretaker' | 'Activity log'
 export type DialogType = 'setup' | 'emergency' | 'about' | 'wearable' | 'prescriptions' | 'caretaker'
-  | 'reset' | 'scenario' | 'checkin' | 'preferences' | 'notifications' | 'timeline'
+  | 'reset' | 'scenario' | 'checkin' | 'preferences' | 'notifications' | 'timeline' | DemoScenarioAction
 
 type Props = {
   role: Role | null
@@ -41,14 +41,17 @@ export function Shell({ role, screen, journey, busy, unread, open, navigate, tog
   const tools = [
     { label: t('Care setup', 'देखभाल सेटअप'), icon: UserRoundPlus, action: () => open('setup'), locked: busy },
     { label: t('Activity log', 'गतिविधि लॉग'), icon: FileClock, action: () => navigate('Activity log'), locked: false },
-    { label: t('Reset demo', 'डेमो रीसेट करें'), icon: RotateCcw, action: () => open('reset'), locked: busy },
+    { label: t('Restart scenario', 'स्थिति फिर से शुरू करें'), icon: RotateCcw, action: () => open('reset'), locked: busy },
     { label: t('How it works', 'यह कैसे काम करता है'), icon: CircleHelp, action: () => open('about'), locked: busy },
   ]
   return <header className="app-header">
     <div className="demo-strip">
       <div className="wrap">
-        <span className="sim-label"><i/>{t('Simulation', 'डेमो')}</span>
-        {role ? <span className="account-role">{activeRole}</span> : <nav className="demo-roles" aria-label={t('Demo roles', 'डेमो भूमिकाएँ')}>
+        <div className="demo-disclosure">
+          <span className="demo-badge">{t('Demo mode', 'डेमो मोड')}</span>
+          <span>{t('Fictional patient data and simulated calls.', 'मरीज़ की जानकारी और कॉल काल्पनिक हैं।')}</span>
+        </div>
+        {role ? <span className="account-role">{activeRole}</span> : <nav className="demo-roles" aria-label={t('Care roles', 'देखभाल की भूमिकाएँ')}>
           {roles.map(({ name, label, short, icon: Icon, notify }) =>
             <button key={name} aria-label={label} title={label}
               aria-current={screen === name || (name === 'Care journey' && patient) ? 'page' : undefined}
@@ -77,7 +80,7 @@ export function Shell({ role, screen, journey, busy, unread, open, navigate, tog
         ))}
       </nav> : <span className="workspace-name">
         <ChevronRight size={18}/>
-        {screen === 'Clinician view' ? t('Doctor', 'डॉक्टर') : screen === 'Caretaker' ? t('Caretaker', 'देखभालकर्ता') : t('Demo', 'डेमो')}
+        {screen === 'Clinician view' ? t('Doctor', 'डॉक्टर') : screen === 'Caretaker' ? t('Caretaker', 'देखभालकर्ता') : t('Activity log', 'गतिविधि लॉग')}
       </span>}
       <div className="app-tools">
         <button className="language-button" title={t('Switch to Hindi', 'Switch to English')} onClick={toggleLanguage}>

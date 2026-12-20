@@ -1,4 +1,5 @@
 export type Reply = 'visit' | 'phone'
+export type DemoScenarioAction = 'explore' | 'fresh'
 
 export interface Patient {
   name: string
@@ -167,6 +168,7 @@ export type Action =
   | { action: 'prescribe', prescription: PrescriptionInput }
   | { action: 'report', doctorAvailable: boolean, transcript?: string, bedrock?: boolean }
   | { action: 'grant' | 'decline' | 'return' | 'reset' }
+  | { action: DemoScenarioAction }
   | { action: 'finish', captionOnly: boolean }
   | { action: 'reply', reply: Reply }
 
@@ -202,7 +204,7 @@ export async function getSession(): Promise<Session> {
   return { ...account, view: response.headers.get('X-Saathi-View') || '' }
 }
 export const getCapabilities = () => request<Capabilities>('capabilities')
-export const getJourney = () => request<Journey>('journey')
+export const getJourney = (demo?: 'judge') => request<Journey>(demo ? 'journey?demo=judge' : 'journey')
 export const getFeatures = () => request<{ speech: boolean }>('features')
 
 export function submit(journey: Journey, action: Action) {

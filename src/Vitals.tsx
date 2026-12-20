@@ -28,8 +28,9 @@ const chartDates = {
     today: 'आज',
   },
 }
+export const sampleWearableLabel = ['Sample wearable data', 'स्वास्थ्य डिवाइस के नमूना माप'] as const
 const sources: Record<Reading['source'], readonly [string, string]> = {
-  simulated: ['Simulated watch', 'डेमो घड़ी'],
+  simulated: sampleWearableLabel,
   bluetooth: ['Bluetooth monitor', 'ब्लूटूथ मॉनिटर'],
   csv: ['CSV export', 'CSV फ़ाइल'],
 }
@@ -163,6 +164,6 @@ export function Vitals({ readings, ...options }: { readings: Reading[] } & Optio
     </div>
     {latest ? <div className="vitals-source">
       <Watch size={14}/>{t(...sources[latest.source])} · <time dateTime={latest.measuredAt}>{t(timeIST.format(new Date(latest.measuredAt)) + ' IST', hindiTimeIST.format(new Date(latest.measuredAt)) + ' भारतीय समय')}</time>
-    </div> : <p className="empty-metrics">{t('No readings yet. Connect a heart rate monitor, import a CSV or try the simulated watch.', 'अभी कोई माप नहीं है। हृदय गति मॉनिटर जोड़ें, CSV फ़ाइल आयात करें या डेमो घड़ी आज़माएँ।')}</p>}
+    </div> : <p className="empty-metrics">{t('No readings yet. Connect a heart rate monitor, import a CSV or try a sample reading.', 'अभी कोई माप नहीं है। हृदय गति मॉनिटर जोड़ें, CSV फ़ाइल आयात करें या नमूना माप आज़माएँ।')}</p>}
   </div>
 }

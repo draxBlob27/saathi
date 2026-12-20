@@ -167,7 +167,6 @@ main { padding: 26px 0 22px }
 .activity { padding: 24px 28px }
 .insight { padding: 12px 15px; border-radius: 11px; background: #f0f6f2; display: flex; gap: 10px; align-items: center; font-size: 0.875rem; color: #396158 }
 .insight svg { color: var(--teal) }
-.demo-note { display: flex; gap: 7px; justify-content: center; align-items: center; font-size: 0.78125rem; margin: 26px auto 0 }
 .action-row { gap: 12px; flex-wrap: wrap }
 .events article { margin: 20px 0 0; padding-top: 20px; border-top: 1px solid var(--line) }
 .events time { font-size: 0.8125rem; color: var(--muted); float: right; margin-left: 12px }
@@ -244,7 +243,6 @@ main { padding: 26px 0 22px }
   .insight { font-size: 0.8125rem; padding: 10px 12px }
   .sound { width: 35px; height: 35px }
   .action-row { gap: 10px }
-  .demo-note { font-size: 0.6875rem }
   .events time { display: block; float: none; margin: 0 0 5px }
 }
 @media (max-width: 420px) {

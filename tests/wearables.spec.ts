@@ -33,7 +33,7 @@ test('preview the latest valid CSV row locally, confirm it, then disconnect on m
   await file(data)
   await expect(panel).toContainText('newest of 2')
   await expect(panel).toContainText('2,450')
-  await expect(panel).toContainText('replace all simulated')
+  await expect(panel).toContainText('replace all sample readings')
   await panel.getByRole('button', { name: 'Cancel' }).click()
   await panel.getByRole('button', { name: /Import CSV/ }).click()
   await file(data)
@@ -48,7 +48,8 @@ test('preview the latest valid CSV row locally, confirm it, then disconnect on m
 
   await openWearables(page)
   await expect(panel).toContainText('2,450')
-  await panel.getByRole('button', { name: 'Simulated watch' }).click()
+  await panel.getByRole('button', { name: 'Sample wearable data' }).click()
+  await expect(panel.getByText('Sample wearable data', { exact: true })).toBeVisible()
   await expect(panel).toContainText('replace all saved CSV and Bluetooth readings')
   await panel.getByRole('button', { name: 'Cancel' }).click()
   await panel.getByRole('button', { name: 'Disconnect', exact: true }).click()

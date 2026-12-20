@@ -138,9 +138,3 @@ export function Activity({ journey, busy, connect, linkToCall = false }: {
     </section>
   )
 }
-
-export function DemoNote() {
-  const t = useText()
-  return <p className="demo-note"><Watch size={15}/> {t('Simulation · Use fictional data only · No medical or emergency services',
-    'डेमो · सिर्फ काल्पनिक जानकारी इस्तेमाल करें · चिकित्सा या आपातकालीन सेवाएँ उपलब्ध नहीं हैं')}</p>
-}

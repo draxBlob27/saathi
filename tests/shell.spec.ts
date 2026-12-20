@@ -2,6 +2,22 @@ import { expect, test, type Page } from '@playwright/test'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
+test('one demo disclosure stays visible across care roles on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 })
+  await page.goto('/')
+  for (const name of ['Care journey', 'Clinician view', 'Caretaker']) {
+    await button(page, name).click()
+    await expect(button(page, name)).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByText('Demo mode', { exact: true })).toHaveCount(1)
+    await expect(page.getByText('Demo mode', { exact: true })).toBeInViewport()
+    await expect(page.getByText('Fictional patient data and simulated calls.', { exact: true })).toBeInViewport()
+    expect(await page.locator('html').evaluate(root => root.scrollWidth)).toBeLessThanOrEqual(320)
+  }
+  await button(page, 'Care journey').click()
+  await button(page, 'Restart scenario').click()
+  await expect(page.getByRole('dialog', { name: 'Restart scenario?' })).toBeVisible()
+})
+
 test('notification read state persists and check-in opens from the inbox', async ({ page }) => {
   await page.goto('/')
   const bell = button(page, 'Notifications')
@@ -38,6 +54,8 @@ test('Hindi and accessibility settings survive reload and apply to phone navigat
   }
   await page.keyboard.press('Escape')
   await button(page, 'हिन्दी').click()
+  await expect(page.getByText('डेमो मोड', { exact: true })).toBeInViewport()
+  await expect(page.getByText('मरीज़ की जानकारी और कॉल काल्पनिक हैं।', { exact: true })).toBeInViewport()
   await expect(button(page, 'आज की सेहत')).toBeVisible()
   await page.reload()
   const html = page.locator('html')

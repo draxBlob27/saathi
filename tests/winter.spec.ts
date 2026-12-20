@@ -4,7 +4,7 @@ import type { Reading } from '../src/api'
 test('the identical winter readings invite different questions before the call', async ({ page }) => {
   await page.goto('/')
   const comparison = page.getByRole('region', { name: 'Two winter mornings' })
-  await expect(comparison.getByText('Simulated story')).toBeVisible()
+  await expect(comparison.getByText('Savita’s story')).toBeVisible()
   const yesterday = comparison.getByRole('button', { name: 'Yesterday, 620 steps' })
   const today = comparison.getByRole('button', { name: 'Today, 620 steps' })
   await expect(yesterday).toHaveAttribute('aria-pressed', 'true')
@@ -29,7 +29,7 @@ test('the identical winter readings invite different questions before the call',
   await expect(comparison.getByRole('link')).toHaveCount(0)
 })
 
-test('unrelated readings cannot show the simulation story, even with the same counts', async ({ page }) => {
+test('unrelated readings cannot show Savita’s story, even with the same counts', async ({ page }) => {
   await page.route('**/api/journey', async route => {
     const response = await route.fetch()
     const journey = await response.json()
@@ -76,7 +76,7 @@ test('Hindi winter comparison fits the standalone Health page with large dark te
   const comparison = page.getByRole('region', { name: 'सर्दियों की दो सुबहें' })
   await comparison.getByRole('button', { name: 'आज, 620 कदम' }).click()
   await expect(comparison).toContainText('आज सुबह उठते समय आपको कैसा लगा?')
-  await expect(comparison).toContainText('काल्पनिक कहानी')
+  await expect(comparison).toContainText('सविता की कहानी')
   expect(await comparison.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual((await comparison.boundingBox())!.width)
   await page.getByRole('navigation').getByRole('button', { name: 'सेहत', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'मेरी सेहत' })).toBeVisible()

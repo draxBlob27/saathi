@@ -60,7 +60,7 @@ export function WinterMornings({ steps, dates, report, linkToCall }: {
         <h3 id={title}>{t('Two winter mornings', 'सर्दियों की दो सुबहें')}</h3>
         <p>{t('Same step count. What changed for Savita?', 'कदम बराबर थे। सविता के लिए क्या बदला?')}</p>
       </div>
-      <span className="winter-label"><Snowflake size={14} aria-hidden="true"/>{t('Simulated story', 'काल्पनिक कहानी')}</span>
+      <span className="winter-label"><Snowflake size={14} aria-hidden="true"/>{t('Savita’s story', 'सविता की कहानी')}</span>
     </div>
     <div className="winter-days" role="group" aria-label={t('Compare mornings', 'सुबहों की तुलना करें')}>
       {days.map(({ name }, index) => <button key={index} type="button" className={'winter-day ' + (index === 0 ? 'fog' : 'dawn')}

@@ -1,0 +1,54 @@
+.demo-scenarios {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.13fr);
+  gap: 16px;
+  margin-bottom: var(--gap);
+}
+
+.demo-scenario-actions {
+  display: flex;
+  align-items: center;
+  align-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.demo-scenario-actions .outline { padding-inline: 13px; font-size: .875rem; border-color: var(--line) }
+.demo-scenario-actions svg { color: var(--teal) }
+
+.caretaker-preview {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 10px 12px 14px;
+}
+.caretaker-preview-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  color: var(--teal);
+  background: var(--mint);
+  border-radius: 13px;
+}
+.caretaker-preview-body { flex: 1; min-width: 0 }
+.caretaker-preview-body p { font-size: .875rem; overflow-wrap: anywhere }
+.caretaker-preview-body strong { color: var(--ink); font-size: .9375rem; font-weight: 680 }
+.caretaker-preview-label { color: var(--teal); font-weight: 630 }
+.caretaker-preview-alert { font-weight: 630 }
+.caretaker-preview-body p:last-child { margin-top: 4px }
+.caretaker-preview .icon { flex: none; align-self: center }
+
+.modal.demo-switch .action-row { flex-wrap: wrap; margin-top: 16px }
+
+@media (max-width: 915px) {
+  .demo-scenarios { grid-template-columns: minmax(0, 1fr); gap: 10px }
+}
+@media (max-width: 500px) {
+  .demo-scenario-actions { display: grid; grid-template-columns: 1fr 1fr }
+  .demo-scenario-actions .outline { padding: 6px 9px; line-height: 1.35; text-align: left }
+  .caretaker-preview { gap: 9px; padding: 10px 5px 10px 10px }
+}

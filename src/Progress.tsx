@@ -21,7 +21,7 @@ function describe(pending: Action, t: ReturnType<typeof useText>): Description {
     case 'doctor': return { label: t('Saving doctor profile…', 'डॉक्टर की प्रोफ़ाइल सहेज रहे हैं…') }
     case 'caretaker': return { label: pending.caretaker ? t('Saving sharing choices…', 'साझा करने के विकल्प सहेज रहे हैं…') : t('Stopping sharing…', 'साझा करना बंद कर रहे हैं…') }
     case 'daily': return { label: t('Preparing daily report…', 'रोज़ की रिपोर्ट बन रही है…') }
-    case 'emergency': return { label: t('Sending demo alert…', 'डेमो अलर्ट भेज रहे हैं…') }
+    case 'emergency': return { label: t('Sending caretaker alert…', 'देखभालकर्ता को सूचना भेज रहे हैं…') }
     case 'read': return { label: t('Marking as read…', 'पढ़ा हुआ दर्ज कर रहे हैं…') }
     case 'restore': return { label: t('Restoring sample data…', 'उदाहरण का डेटा वापस ला रहे हैं…') }
     case 'disconnect': return { label: t('Clearing readings…', 'रीडिंग हटा रहे हैं…') }
@@ -34,7 +34,9 @@ function describe(pending: Action, t: ReturnType<typeof useText>): Description {
     case 'decline': return { label: t('Saving your choice…', 'आपकी पसंद सहेजी जा रही है…') }
     case 'return': return { label: t('Checking back…', 'दोबारा संपर्क कर रहे हैं…') }
     case 'finish': return { label: t('Scheduling the follow-up…', 'फ़ॉलो-अप तय हो रहा है…') }
-    case 'reset': return { label: t('Resetting demo…', 'डेमो रीसेट हो रहा है…') }
+    case 'reset': return { label: t('Restarting scenario…', 'स्थिति फिर से शुरू हो रही है…') }
+    case 'explore': return { label: t('Loading the completed journey…', 'पूरा सफ़र खोला जा रहा है…') }
+    case 'fresh': return { label: t('Opening a fresh journey…', 'नया सफ़र शुरू हो रहा है…') }
     case 'reply': return { label: t('Sending reply…', 'जवाब भेज रहे हैं…'), hints: [t('Preparing the callback…', 'वापसी कॉल तैयार हो रही है…')] }
   }
 }

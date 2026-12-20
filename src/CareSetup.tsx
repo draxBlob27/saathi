@@ -71,8 +71,8 @@ export function CareSetup({ restricted = false, journey, busy, act, caretaker, d
       <button className="option role-option" onClick={() => setStep('doctor')}>
         <Stethoscope/><span><strong>{t('Register doctor', 'डॉक्टर का पंजीकरण')}</strong>{t('Usual doctor', 'नियमित डॉक्टर')} · {journey.doctor.name}</span><ChevronRight size={18}/>
       </button>
-    </> : <div className="setup-note">{t('To change patient or doctor, reset the current call first.', 'मरीज़ या डॉक्टर बदलने के लिए पहले मौजूदा कॉल रीसेट करें।')}
-      <button className="link" onClick={reset}>{t('Reset demo', 'डेमो रीसेट करें')} <ArrowRight size={16}/></button>
+    </> : <div className="setup-note">{t('Restart the scenario before changing the patient or doctor.', 'मरीज़ या डॉक्टर बदलने से पहले स्थिति फिर से शुरू करें।')}
+      <button className="link" onClick={reset}>{t('Restart scenario', 'स्थिति फिर से शुरू करें')} <ArrowRight size={16}/></button>
     </div>}
     <button className="option role-option" onClick={caretaker}>
       <HeartHandshake/><span>
@@ -85,8 +85,8 @@ export function CareSetup({ restricted = false, journey, busy, act, caretaker, d
 
   if (step === 'restore') return <>
     <h3>{t('Restore Savita’s example?', 'सविता का उदाहरण बहाल करें?')}</h3>
-    <p>{t('This deletes the current journey, profiles, prescriptions, wearable readings and caretaker inbox, then restores the original demo.',
-      'इससे मौजूदा देखभाल यात्रा, प्रोफ़ाइल, दवा के पर्चे, डिवाइस के माप और देखभालकर्ता के संदेश मिट जाएँगे। फिर मूल डेमो बहाल हो जाएगा।')}</p>
+    <p>{t('This deletes the current journey, profiles, prescriptions, wearable readings and caretaker inbox, then restores Savita’s sample data.',
+      'इससे मौजूदा देखभाल यात्रा, प्रोफ़ाइल, पर्चे, डिवाइस के माप और देखभालकर्ता के संदेश मिट जाएँगे। फिर सविता का नमूना डेटा बहाल हो जाएगा।')}</p>
     <div className="action-row">
       <button className="outline" disabled={busy} onClick={goBack}>{t('Cancel', 'रद्द करें')}</button>
       <button className="primary" disabled={busy} onClick={() => act({ action: 'restore' })}><ActionLabel action="restore">{t('Restore sample data', 'नमूना डेटा बहाल करें')}</ActionLabel></button>
@@ -96,7 +96,7 @@ export function CareSetup({ restricted = false, journey, busy, act, caretaker, d
   if (step === 'saved') return <>
     <div className="setup-success" role="status"><CheckCircle2/>{patient ? t('Patient registered', 'मरीज़ का पंजीकरण पूरा हुआ') : t('Doctor registered', 'डॉक्टर का पंजीकरण पूरा हुआ')}</div>
     <p>{t(`${journey.doctor.name} is now the usual doctor for ${journey.patient.name}. Select “Doctor available” on the care journey to try a direct handoff.`,
-      `अब ${journey.doctor.name}, ${journey.patient.name} के नियमित डॉक्टर हैं। सीधे डॉक्टर से संपर्क का डेमो देखने के लिए देखभाल यात्रा में “डॉक्टर उपलब्ध” चुनें।`)}</p>
+      `अब ${journey.doctor.name}, ${journey.patient.name} के नियमित डॉक्टर हैं। उनसे सीधे संपर्क करने के लिए देखभाल यात्रा में “डॉक्टर उपलब्ध” चुनें।`)}</p>
     <div className="action-row">
       <button className="primary" onClick={done}>{t('Go to care journey', 'देखभाल यात्रा पर जाएँ')} <ArrowRight size={17}/></button>
       {patient && <button className="link" onClick={() => { setProfile(undefined); setStep('doctor') }}>{t('Register doctor', 'डॉक्टर का पंजीकरण')}</button>}
@@ -132,7 +132,7 @@ export function CareSetup({ restricted = false, journey, busy, act, caretaker, d
 
   return <form className="setup-form" onSubmit={review} autoComplete="off">
     <h3>{step === 'patient' ? t('Register patient', 'मरीज़ का पंजीकरण') : t('Register doctor', 'डॉक्टर का पंजीकरण')}</h3>
-    <p>{t('Step 1 of 2 · Enter fictional details for the demo.', 'चरण 1/2 · डेमो के लिए काल्पनिक जानकारी भरें।')}</p>
+    <p>{t('Step 1 of 2 · Enter fictional details only.', 'चरण 1/2 · केवल काल्पनिक जानकारी भरें।')}</p>
     {step === 'patient' ? <>
       <label>{t('Patient name', 'मरीज़ का नाम')}<input name="name" defaultValue={patient?.name} required maxLength={80}/></label>
       <div className="profile-pair">

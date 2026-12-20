@@ -1,12 +1,12 @@
 /* The top strip belongs to the demo operator. Patient navigation has its own level. */
 .app-header { background: var(--surface); border-bottom: 1px solid var(--line) }
 .demo-strip { color: #e5f4ef; background: #103d36 }
-.demo-strip .wrap, .demo-roles, .demo-tools, .sim-label, .app-tools, .patient-nav, .app-bar, .workspace-name {
+.demo-strip .wrap, .demo-roles, .demo-tools, .demo-disclosure, .app-tools, .patient-nav, .app-bar, .workspace-name {
   display: flex; align-items: center;
 }
 .demo-strip .wrap { gap: 20px; min-height: 46px }
-.sim-label { font-size: 0.8125rem; font-weight: 650; color: #ffdb97; gap: 8px; padding-right: 20px; border-right: 1px solid #ffffff47 }
-.sim-label i { height: 7px; width: 7px; background: #ffbb55; border-radius: 50% }
+.demo-disclosure { gap: 8px; font-size: 0.8125rem; line-height: 1.35; padding-block: 5px }
+.demo-badge { padding: 3px 8px; border-radius: 12px; background: #ffdb97; color: #49320b; font-weight: 700; white-space: nowrap }
 .demo-roles { gap: 3px }
 .demo-tools { margin-left: auto; gap: 4px }
 .demo-strip button {
@@ -132,7 +132,8 @@ button[aria-checked=true] .toggle::after { transform: translateX(18px) }
   .app-bar { min-height: 66px }
   .demo-strip button { font-size: 0.8125rem }
   .demo-roles button { min-height: 40px }
-  .sim-label { padding-right: 12px }
+  .demo-strip .wrap { flex-wrap: wrap; row-gap: 0 }
+  .demo-disclosure { flex-basis: 100%; padding-top: 7px; padding-bottom: 1px }
 }
 @media (max-width: 855px) {
   .app-bar .patient-nav {
@@ -147,10 +148,9 @@ button[aria-checked=true] .toggle::after { transform: translateX(18px) }
   .patient-nav svg { width: 21px; height: 21px }
   main.wrap { padding-bottom: calc(95px + env(safe-area-inset-bottom)) }
   html { scroll-padding-bottom: 90px }
-  .sim-label { font-size: 0.75rem }
 }
 @media (max-width: 680px) {
-  .demo-strip .wrap { gap: 7px }
+  .demo-strip .wrap { column-gap: 7px }
   .demo-roles { gap: 0 }
   .demo-roles button { font-size: 0.75rem; gap: 4px; padding-inline: 7px }
   .demo-tools button:nth-child(n) { width: 35px; min-height: 42px }
@@ -170,9 +170,8 @@ button[aria-checked=true] .toggle::after { transform: translateX(18px) }
   .health-page .metric-grid > * { padding: 12px }
 }
 @media (max-width: 570px) {
-  .demo-strip .wrap { width: calc(100% - 16px); gap: 4px }
-  .sim-label { padding-right: 7px; gap: 5px; font-size: 0.6875rem }
-  .sim-label i { width: 6px; height: 6px }
+  .demo-strip .wrap { width: calc(100% - 16px); column-gap: 4px }
+  .demo-disclosure { font-size: 0.75rem }
   .demo-roles button { padding-inline: 7px; min-height: 35px }
   .demo-tools { gap: 0 }
   .demo-strip .notify { top: 3px; right: 3px; height: 5px; width: 5px }
@@ -193,8 +192,7 @@ button[aria-checked=true] .toggle::after { transform: translateX(18px) }
   .demo-tools button:nth-child(n) { width: 33px }
   .demo-roles button { font-size: 0.71875rem; padding-inline: 6px }
   .workspace-name { display: none }
-  .demo-strip .wrap { gap: 3px }
-  .sim-label { padding-right: 6px }
+  .demo-strip .wrap { column-gap: 3px }
 }
 @media (max-width: 365px) {
   .app-bar .brand { font-size: 1.5rem }
@@ -205,5 +203,4 @@ button[aria-checked=true] .toggle::after { transform: translateX(18px) }
   .app-tools .icon { width: 40px }
   .app-tools .language-button svg { display: none }
   .app-tools .language-button { font-size: 0.8125rem }
-  .sim-label { border: none }
 }

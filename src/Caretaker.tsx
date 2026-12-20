@@ -144,6 +144,28 @@ export function CaretakerInbox({ journey, act, busy, manage, back, restricted = 
   </div>
 }
 
+// Use the saved notice, since today's readings can change after the report was sent.
+export function NoticeDetail({ notice }: { notice: CareNotice }) {
+  const t = useText()
+  const text = notice.detail
+  if (notice.kind === 'emergency') return t(text, text.replace(/ requested an urgent check-in[.]$/, ' ने तुरंत हाल पूछने का अनुरोध किया है।'))
+  const en = text.replace('IST (simulated) ·', 'IST (sample wearable data) ·')
+  const boundary = en.indexOf(' · ')
+  if (boundary < 0) return en
+  const hi = en.slice(0, boundary) + en.slice(boundary)
+    .replace('No care call has started.', 'अभी कॉल शुरू नहीं हुई है।')
+    .replace('A care decision is pending.', 'देखभाल के फ़ैसले का इंतज़ार है।')
+    .replace('A clinician response is pending.', 'डॉक्टर के जवाब का इंतज़ार है।')
+    .replace('A callback is ready.', 'वापसी कॉल तैयार है।')
+    .replace('The latest care call is complete.', 'पिछली कॉल पूरी हो गई है।')
+    .replace(/Follow-up scheduled for (.+? IST)[.]/, 'अगली कॉल $1 पर तय है।')
+    .replace('No wearable readings have been shared.', 'डिवाइस की रीडिंग साझा नहीं की गई हैं।')
+    .replace('(sample wearable data)', '(डिवाइस के नमूना आँकड़े)')
+    .replace(' steps', ' कदम').replace('pulse ', 'नाड़ी ').replace(' bpm', ' प्रति मिनट')
+    .replace('oxygen ', 'ऑक्सीजन ').replace(/sleep ([0-9.]+) h/, 'नींद $1 घंटे')
+  return t(en, hi)
+}
+
 function NoticeGroup({ kind, notices }: { kind: CareNotice['kind'], notices: CareNotice[] }) {
   const t = useText()
   const time = new Intl.DateTimeFormat(t('en-IN', 'hi-IN'), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })
@@ -163,7 +185,7 @@ function NoticeGroup({ kind, notices }: { kind: CareNotice['kind'], notices: Car
             {!item.read && <span className="caretaker-new">{t('New', 'नया')}</span>}
           </div>
           <time dateTime={item.at}>{time.format(new Date(item.at))} {t('IST', 'भारतीय समय')}</time>
-          <p lang="en" dir="auto">{item.detail}</p>
+          <p dir="auto"><NoticeDetail notice={item}/></p>
         </article>
       </li>)}
     </ul> : <div className="caretaker-notices-empty">

@@ -55,6 +55,7 @@ export function Medicines({ journey, busy, act, now, openInbox }: CareProps & { 
   const [message, setMessage] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
   const doses = todayDoses(journey, now)
+  const nextStart = journey.schedules.filter(s => !s.stoppedAt && s.startDate > today).map(s => s.startDate).sort()[0]
   const prescription = journey.prescriptions.find(item => item.id === creating)
   const scheduleToStop = journey.schedules.find(item => item.id === stopping && !item.stoppedAt && item.endDate >= today)
   const prescriptionToStop = journey.prescriptions.find(item => item.id === scheduleToStop?.prescriptionId)
@@ -75,7 +76,7 @@ export function Medicines({ journey, busy, act, now, openInbox }: CareProps & { 
     </header>
     <div className={message ? 'medicines-notice' : 'sr-only'} role="status">{message}</div>
     <div className="medicines-grid">
-      <DoseList doses={doses} busy={busy} now={now} locale={locale} onRecord={async (dose, status) => {
+      <DoseList doses={doses} nextStart={nextStart} busy={busy} now={now} locale={locale} onRecord={async (dose, status) => {
         setMessage('')
         if (await act({ action: 'dose', scheduleId: dose.scheduleId, dueAt: dose.dueAt, status })) {
           setMessage(status === 'snoozed' ? t('Reminder snoozed for 10 minutes.', 'रिमाइंडर 10 मिनट के लिए टाल दिया गया।')
@@ -108,7 +109,8 @@ export function Medicines({ journey, busy, act, now, openInbox }: CareProps & { 
   </section>
 }
 
-function DoseList({ doses, busy, now, locale, onRecord }: {
+function DoseList({ doses, nextStart, busy, now, locale, onRecord }: {
+  nextStart?: string
   doses: ReminderDose[], busy: boolean, now: Date, locale: string,
   onRecord: (dose: ReminderDose, status: Dose['status']) => Promise<void>,
 }) {
@@ -167,8 +169,10 @@ function DoseList({ doses, busy, now, locale, onRecord }: {
       })}
     </ul> : <div className="medicines-empty">
       <h3>{t('No reminders today', 'आज कोई रिमाइंडर नहीं')}</h3>
-      <p>{t('Add a reminder from a prescription when you have the times your doctor gave you.',
-        'डॉक्टर के बताए समय मिलने पर अपने पर्चे से रिमाइंडर जोड़ें।')}</p>
+      <p>{nextStart
+        ? t(`Your next reminders start on ${showDate(nextStart, locale)}.`, `अगले रिमाइंडर ${showDate(nextStart, locale)} से शुरू होंगे।`)
+        : t('Add a reminder from a prescription when you have the times your doctor gave you.',
+          'डॉक्टर के बताए समय मिलने पर अपने पर्चे से रिमाइंडर जोड़ें।')}</p>
     </div>}
   </section>
 }

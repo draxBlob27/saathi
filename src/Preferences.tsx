@@ -64,7 +64,7 @@ export function DisplaySettings({ preferences, setPreferences }: ReturnType<type
         <Icon size={20}/>{title}<span className="toggle"/>
       </button>
     ))}
-    <small>{t('Applies to all demo views on this device. Original records and prescriptions keep their language.',
-      'इस डिवाइस पर सभी डेमो में लागू होगा। मूल रिकॉर्ड और पर्चे अपनी भाषा में ही रहेंगे।')}</small>
+    <small>{t('Applies to all care views on this device. Original records and prescriptions keep their language.',
+      'इस डिवाइस पर देखभाल के सभी पेजों पर लागू होगा। मूल रिकॉर्ड और पर्चे अपनी भाषा में ही रहेंगे।')}</small>
   </div>
 }

@@ -75,10 +75,13 @@ def load(
     return Journey.model_validate_json(row[0]), json.loads(row[1]) if row[1] else None
 
 
-def create(connection: sqlite3.Connection, token_hash: str, journey: Journey) -> None:
+def create(
+    connection: sqlite3.Connection, token_hash: str, journey: Journey, packet: dict | None = None
+) -> None:
+    packet_json = json.dumps(packet, ensure_ascii=False) if packet is not None else None
     connection.execute(
-        "INSERT INTO sessions (token_hash, journey) VALUES (?, ?)",
-        (token_hash, journey.model_dump_json()),
+        "INSERT INTO sessions (token_hash, journey, packet) VALUES (?, ?, ?)",
+        (token_hash, journey.model_dump_json(), packet_json),
     )
 
 

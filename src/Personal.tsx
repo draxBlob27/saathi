@@ -9,7 +9,7 @@ import type { CareProps } from './CareSetup'
 import { checkInAnswers } from './CheckIn'
 import { useText } from './language'
 import { ActionLabel } from './Progress'
-import { metrics } from './Vitals'
+import { metrics, sampleWearableLabel } from './Vitals'
 import './personal.css'
 
 type ProfileProps = CareProps & { setup: () => void, sharing: () => void, preferences: () => void }
@@ -169,7 +169,7 @@ function timelineEntries(journey: Journey, t: ReturnType<typeof useText>) {
     })
   }
   const sources = {
-    simulated: t('Simulated watch', 'डेमो घड़ी'), csv: t('CSV import', 'CSV फ़ाइल'),
+    simulated: t(...sampleWearableLabel), csv: t('CSV import', 'CSV फ़ाइल'),
     bluetooth: t('Bluetooth monitor', 'ब्लूटूथ मॉनिटर'),
   }
   for (const reading of journey.readings) {

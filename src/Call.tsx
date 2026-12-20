@@ -212,7 +212,7 @@ export function Call({ restricted, bedrockAvailable, journey, available, busy, a
   const nextAvailable = stage === 'ready' || clip === 'grant' || clip === 'decline' || callback || promptPending
   const line = clip && dialogue(clip)
   return (
-    <section className="call" id="patient-call" tabIndex={-1} aria-label={t('Simulated Hindi call', 'हिंदी में डेमो कॉल')}>
+    <section className="call" id="patient-call" tabIndex={-1} aria-label={t('Hindi call', 'हिंदी कॉल')}>
       <audio ref={audio} onEnded={() => advance()} muted={muted}
         onDurationChange={({currentTarget: player}) => setDuration(Number.isFinite(player.duration) ? player.duration : 0)}
         onTimeUpdate={event => setElapsed(event.currentTarget.currentTime)}
@@ -314,7 +314,7 @@ export function Call({ restricted, bedrockAvailable, journey, available, busy, a
             <div className="decision">
               <p>{t('Request open · Dr. Sen has no access', 'अनुरोध खुला है · डॉ. सेन जानकारी नहीं देख सकते')}</p>
               <button disabled={busy} className="outline" onClick={() => decide('return')}>
-                <ActionLabel action="return">{t(`Simulate ${doctorName}’s return`, `${doctorName} की वापसी का डेमो देखें`)} <ArrowRight size={17}/></ActionLabel>
+                <ActionLabel action="return">{t(`${doctorName} returns`, `${doctorName} की वापसी`)} <ArrowRight size={17}/></ActionLabel>
               </button>
             </div>
           )}

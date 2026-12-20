@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import type { Reading } from './api'
 import { useText } from './language'
+import { sampleWearableLabel } from './Vitals'
 import './wearables.css'
 
 type Message = readonly [english: string, hindi: string]
@@ -107,8 +108,8 @@ const sources = {
     hint: ['Read heart rate from a nearby sensor', 'पास के सेंसर से हृदय गति का माप लें'] },
   csv: { name: ['Import CSV', 'CSV आयात करें'], icon: FileSpreadsheet,
     hint: ['Review the latest reading in a wearable export', 'डिवाइस की CSV फ़ाइल का सबसे नया माप देखें'] },
-  simulated: { name: ['Simulated watch', 'डेमो घड़ी'], icon: Watch,
-    hint: ['Try a fictional reading without a device', 'बिना डिवाइस के काल्पनिक माप आज़माएँ'] },
+  simulated: { name: sampleWearableLabel, icon: Watch,
+    hint: ['Preview a reading without connecting a device', 'डिवाइस जोड़े बिना एक माप देखें'] },
 } as const
 const metrics = [
   { key: 'steps', label: ['Steps', 'कदम'], unit: ['', ''], min: 0, max: 150000, aliases: ['steps', 'stepcount'] },
@@ -241,8 +242,8 @@ function replacementNotice(saved: Reading[], reading: Reading): Message | undefi
   if (!saved.length) return
   const simulated = reading.source === 'simulated'
   if (simulated !== (saved[0].source === 'simulated')) return simulated
-    ? ['Syncing the simulated watch will replace all saved CSV and Bluetooth readings.', 'डेमो घड़ी सिंक करने पर CSV और ब्लूटूथ के सभी सहेजे गए माप बदल जाएँगे।']
-    : ['Saving this reading will replace all simulated watch readings.', 'यह माप सहेजने पर डेमो घड़ी के सभी माप बदल जाएँगे।']
+    ? ['Saving this sample will replace all saved CSV and Bluetooth readings.', 'यह नमूना सहेजने पर CSV और ब्लूटूथ के सभी सहेजे गए माप बदल जाएँगे।']
+    : ['Saving this reading will replace all sample readings.', 'यह माप सहेजने पर सभी नमूना माप बदल जाएँगे।']
   if (saved.some(r => Date.parse(r.measuredAt) === Date.parse(reading.measuredAt))) {
     return ['Saving will replace the reading at this same time.', 'सहेजने पर इसी समय का पुराना माप बदल जाएगा।']
   }
@@ -256,7 +257,7 @@ interface WearablesProps {
   onSync: (reading: Reading) => Promise<boolean>
   onDisconnect: () => Promise<boolean>
 }
-type View = 'menu' | 'disconnect' | 'csv' | 'bluetooth' | { reading: Reading, note: Message }
+type View = 'menu' | 'disconnect' | 'csv' | 'bluetooth' | { reading: Reading, note?: Message }
 
 export default function Wearables({ readings, busy, onSync, onDisconnect }: WearablesProps) {
   const t = useText()
@@ -287,7 +288,6 @@ export default function Wearables({ readings, busy, onSync, onDisconnect }: Wear
     if (source !== 'simulated') return show(source)
     show({
       reading: { source, measuredAt: new Date().toISOString(), steps: 620, heartRate: 78, spo2: 98, sleepHours: 6.5 },
-      note: ['This is a fictional reading for the demo.', 'यह डेमो के लिए काल्पनिक माप है।'],
     })
   }
 
@@ -394,17 +394,16 @@ export default function Wearables({ readings, busy, onSync, onDisconnect }: Wear
 
     {typeof view === 'object' && <>
       <h3>{t('Review reading', 'माप जाँचें')}</h3>
-      <p>{t(...view.note)}</p>
+      {view.note && <p>{t(...view.note)}</p>}
       <ReadingSummary reading={view.reading}/>
       {notice && <div className="wear-warning">{t(...notice)}</div>}
-      <p className="wear-note"><ShieldCheck size={18}/>{t('This saves the reading to the demo server. The assigned clinician and a caretaker with daily reports enabled may see it.',
-        'माप डेमो सर्वर पर सहेजा जाएगा। नियुक्त डॉक्टर और दैनिक रिपोर्ट पाने की अनुमति वाले देखभालकर्ता इसे देख सकते हैं।')}</p>
+      <p className="wear-note"><ShieldCheck size={18}/>{t('The reading is saved to Saathi. Your assigned clinician and caretakers who receive daily reports may see it.',
+        'माप साथी में सहेजा जाएगा। नियुक्त डॉक्टर और दैनिक रिपोर्ट पाने वाले देखभालकर्ता इसे देख सकते हैं।')}</p>
       <div className="action-row">
         <button className="outline" disabled={busy} onClick={() => show('menu')}>{t('Cancel', 'रद्द करें')}</button>
         <button className="primary" disabled={busy} onClick={async () => {
           if (await onSync(view.reading)) show('menu', ['Reading saved.', 'माप सहेजा गया।'])
-        }}><ActionLabel action="sync">{view.reading.source === 'simulated'
-          ? t('Sync simulated watch', 'डेमो घड़ी सिंक करें') : t('Save reading', 'माप सहेजें')}</ActionLabel></button>
+        }}><ActionLabel action="sync">{t('Save reading', 'माप सहेजें')}</ActionLabel></button>
       </div>
     </>}
 

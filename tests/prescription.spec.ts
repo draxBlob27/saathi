@@ -42,12 +42,17 @@ test('the covering clinician can issue a prescription before or after replying',
   await page.getByRole('button', { name: /Fictional sample A/ }).click()
   const viewer = page.getByRole('dialog', { name: 'Prescription', exact: true })
   await expect(viewer.getByText('Dr. Arjun Sen', { exact: true })).toBeVisible()
-  await expect(viewer.getByText('Fictional demo only', { exact: true })).toBeVisible()
+  const disclosure = viewer.getByText('Fictional prescription', { exact: true })
+  await expect(disclosure).toBeVisible()
   await expect(viewer.getByText('Fictional instructions for the demo.')).toBeVisible()
 
   await page.evaluate(() => { window.print = () => { document.documentElement.dataset.printRequested = 'true' } })
   await viewer.getByRole('button', { name: 'Print or save PDF' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-print-requested', 'true')
+  await page.emulateMedia({ media: 'print' })
+  await expect(disclosure).toBeVisible()
+  await expect(page.getByText('Demo mode', { exact: true })).toBeHidden()
+  await page.emulateMedia({ media: 'screen' })
 
   await viewer.getByRole('button', { name: 'Close prescription' }).click()
   await page.keyboard.press('Escape')

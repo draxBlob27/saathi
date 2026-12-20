@@ -110,7 +110,6 @@ html[data-large=true] .chart-day .minor-tick { display: none }
   html[data-large=true] .app-tools .language-button svg { display: none }
   html[data-large=true] .app-bar { gap: 3px }
   html[data-large=true] .demo-tools button { width: 31px }
-  html[data-large=true] .sim-label { font-size: 11px; padding-right: 2px }
   html[data-large=true] .preferences-list .language-choice { flex-wrap: wrap }
   html[data-large=true] .preferences-list .range { margin: 0 }
   html[data-large=true] .metric-grid .spark { display: none }

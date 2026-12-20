@@ -196,7 +196,7 @@ function PrescriptionForm({ patient, clinician, busy, onPrescribe, onClose, onSe
   return (
     <PrescriptionDialog title={t('Write a prescription', 'दवा का पर्चा लिखें')} note={t(`${clinician} · For ${patient}`, `${clinician} · ${patient} के लिए`)} onClose={onClose} locked={sending}>
       <form className="prescription-content" onSubmit={(event) => void send(event)}>
-        <p className="prescription-demo">{t('Fictional demo only', 'केवल काल्पनिक डेमो')}</p>
+        <p className="prescription-demo">{t('Fictional prescription', 'काल्पनिक पर्चा')}</p>
         <fieldset className="prescription-form-fields" aria-label={t('Prescription details', 'पर्चे का विवरण')} disabled={busy || sending}>
           {fields.map(({ name, en, hi }) => (
             <label key={name}>{t(en, hi)}<input name={name} type="text" maxLength={100} required /></label>
@@ -236,7 +236,7 @@ function PrescriptionViewer({ patient, item, onClose }: {
               <div className="prescription-sheet-brand">{t('Saathi', 'साथी')}</div>
               <h3 className="prescription-print-title">{t('Prescription', 'दवा का पर्चा')}</h3>
             </div>
-            <p className="prescription-demo">{t('Fictional demo only', 'केवल काल्पनिक डेमो')}</p>
+            <p className="prescription-demo">{t('Fictional prescription', 'काल्पनिक पर्चा')}</p>
           </header>
           <dl className="prescription-details">
             <div><dt>{t('Patient', 'मरीज़')}</dt><dd>{patient.name}</dd></div>

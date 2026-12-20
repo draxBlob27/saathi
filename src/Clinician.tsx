@@ -53,12 +53,14 @@ export default function Clinician(props: ClinicianProps) {
   const canReview = (journey.stage === 'review' || journey.stage === 'replied' || journey.stage === 'complete')
     && (journey.recipient === 'primary' || (journey.recipient === 'covering' && journey.consent === 'granted'))
   const declined = journey.consent === 'declined'
+  const roleLabel = journey.recipient === 'covering' ? t('Covering physician', 'वैकल्पिक डॉक्टर')
+    : restricted && !journey.recipient ? t('Clinician access', 'चिकित्सक की पहुँच') : t('Usual doctor', 'नियमित डॉक्टर')
 
   return (
     <div className="clinician-view">
       <header className="clinician-page-head">
         <h1>{t('Clinician workspace', 'चिकित्सक कार्यक्षेत्र')}</h1>
-        <span className="clinician-pill clinician-pill-neutral"><Stethoscope size={15} aria-hidden="true" /> {restricted ? t('Clinician access', 'चिकित्सक की पहुँच') : t('Simulated clinician', 'डेमो चिकित्सक')}</span>
+        <span className="clinician-pill clinician-pill-neutral"><Stethoscope size={15} aria-hidden="true" /> {roleLabel}</span>
       </header>
 
       {canReview ? (
@@ -334,7 +336,7 @@ function ResponseCard({ journey, onReply, onJourney, busy, restricted }: Clinici
           <div>
             <h2 id="clinician-response-sent">{complete ? t('Callback complete', 'वापसी कॉल पूरी हुई') : t('Reply sent', 'जवाब भेजा गया')}</h2>
             <p className="clinician-muted">
-              {complete ? t(`${firstName}’s simulated callback is complete.`, `${firstName} की डेमो वापसी कॉल पूरी हुई।`)
+              {complete ? t(`${firstName}’s Hindi callback is complete.`, `${firstName} की हिंदी में वापसी कॉल पूरी हुई।`)
                 : t(`Your reply is ready for ${firstName}’s Hindi callback.`, `${firstName} को हिंदी में वापसी कॉल पर आपका जवाब दिया जाएगा।`)}
             </p>
           </div>
@@ -391,7 +393,7 @@ function ResponseCard({ journey, onReply, onJourney, busy, restricted }: Clinici
 }
 
 function RecordDialog({ journey, record, onClose }: {
-  journey: Pick<Journey, 'id' | 'recipient'>
+  journey: Pick<Journey, 'id' | 'recipient' | 'patient'>
   record: Packet['records'][number]
   onClose: () => void
 }) {
@@ -424,7 +426,7 @@ function RecordDialog({ journey, record, onClose }: {
           <span className="clinician-icon-tile"><FileText size={20} aria-hidden="true" /></span>
           <div>
             <h2 id="clinician-original-title" lang="en">{original?.title ?? record.title}</h2>
-            <p className="clinician-muted">{t('Simulated source record', 'डेमो मूल रिकॉर्ड')} · {dates.record(original?.date ?? record.date)}</p>
+            <p className="clinician-muted">{journey.patient.demo ? t('Sample medical record', 'नमूना मेडिकल रिकॉर्ड') : t('Medical record', 'मेडिकल रिकॉर्ड')} · {dates.record(original?.date ?? record.date)}</p>
           </div>
         </div>
         <button type="button" className="clinician-dialog-close" aria-label={t('Close record', 'रिकॉर्ड बंद करें')} onClick={() => dialog.current?.close()}>

@@ -17,7 +17,7 @@ import { ExecutionGraph } from './ExecutionGraph'
 import { Call } from './Call'
 import Clinician from './Clinician'
 import { CaretakerInbox } from './Caretaker'
-import { Activity, CareTeam, DemoNote, Timeline } from './JourneyPanels'
+import { Activity, CareTeam, Timeline } from './JourneyPanels'
 import { Shell } from './Shell'
 import type { DialogType, Screen } from './Shell'
 import { LanguageContext, useText } from './language'
@@ -26,6 +26,7 @@ import { usePreferences } from './Preferences'
 import { Medicines } from './Medicines'
 import { Profile, HealthTimeline } from './Personal'
 import { CareToday, useToday, useClock, openTask } from './Today'
+import { DemoScenarios } from './DemoScenarios'
 import './shell.css'
 import './themes.css'
 
@@ -45,7 +46,7 @@ function Log({ journey, back, preparing }: { journey: Journey, back: () => void,
           {journey.events.map(({ title, detail, at }) => (
             <article key={at + title}>
               <time dateTime={at}>{new Date(at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata' })} IST</time>
-              <h3>{title}</h3><p>{detail}</p>
+              <h3>{title === 'Callback simulated with captions' ? t('Callback completed with captions', 'वापसी कॉल कैप्शन के साथ पूरी हुई') : title}</h3><p>{detail}</p>
             </article>
           ))}
         </section>
@@ -71,6 +72,7 @@ function Workspace({ settings, role, toggleLanguage }: {
 }) {
   const t = useText()
   const now = useClock()
+  const [judgeLink] = useState(() => new URLSearchParams(window.location.search).get('demo') === 'judge')
   const [{ journey, refreshKey }, setSession] = useState<{ journey?: Journey, refreshKey: number }>({ refreshKey: 0 })
   const initial = role === 'caretaker' ? 'Caretaker'
     : role === 'primary' || role === 'covering' ? 'Clinician view' : 'Care journey'
@@ -87,6 +89,8 @@ function Workspace({ settings, role, toggleLanguage }: {
   const revision = useRef(0)
   const [speech, setSpeech] = useState(false)
   const [seenPrescription, setSeenPrescription] = useState<string>()
+  const scenarioBase = useRef<Journey | undefined>(undefined)
+  const scenarioChanged = scenarioBase.current?.id !== journey?.id || scenarioBase.current?.version !== journey?.version
   const today = useToday(journey, now)
   const latestPrescription = journey?.prescriptions[0]
   const pending = useRef(false)
@@ -116,7 +120,7 @@ function Workspace({ settings, role, toggleLanguage }: {
       refreshing = true
       const whenStarted = revision.current
       try {
-        const latest = await getJourney()
+        const latest = await getJourney(!journey && !role && judgeLink ? 'judge' : undefined)
         if (!active || whenStarted !== revision.current) return
         const replaced = journey?.id !== latest.id
         if (!replaced && (journey.version > latest.version || (journey.version === latest.version &&
@@ -124,7 +128,9 @@ function Workspace({ settings, role, toggleLanguage }: {
         // A scheduled notification must not interrupt a call or unsaved form.
         const restart = replaced || journey.stage !== latest.stage || journey.doctor.name !== latest.doctor.name
         if (restart) setInCall(false)
-        if (replaced || JSON.stringify(journey.caretaker) !== JSON.stringify(latest.caretaker)) setModal(undefined)
+        if (replaced || JSON.stringify(journey.caretaker) !== JSON.stringify(latest.caretaker)) {
+          setModal(current => current === 'explore' || current === 'fresh' ? current : undefined)
+        }
         if (replaced) setAvailable(false)
         if (!journey) setError('')
         setSession(previous => ({ journey: latest, refreshKey: previous.refreshKey + Number(restart) }))
@@ -142,10 +148,12 @@ function Workspace({ settings, role, toggleLanguage }: {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [journey])
+  }, [journey, judgeLink, role])
 
   async function act(action: Action) {
     if (pending.current || !journey) return
+    const switching = action.action === 'explore' || action.action === 'fresh'
+    if (switching && (role || scenarioChanged)) return
     revision.current++
     pending.current = true
     setCurrentAction(action)
@@ -153,7 +161,7 @@ function Workspace({ settings, role, toggleLanguage }: {
     try {
       const updated = await submit(journey, action)
       setSession({ journey: updated, refreshKey })
-      if (action.action === 'reset' || action.action === 'restore') {
+      if (switching || action.action === 'reset' || action.action === 'restore') {
         navigate('Care journey')
         setModal(undefined)
         setAvailable(false)
@@ -175,6 +183,7 @@ function Workspace({ settings, role, toggleLanguage }: {
 
   function open(kind: DialogType) {
     setError('')
+    if (kind === 'explore' || kind === 'fresh') scenarioBase.current = journey
     if (kind === 'prescriptions') {
       setSeenPrescription(latestPrescription?.id)
       today.mark(journey?.prescriptions.map(rx => rx.id) ?? [])
@@ -223,6 +232,7 @@ function Workspace({ settings, role, toggleLanguage }: {
               <button className="link" onClick={() => navigate('Activity log')}><ListChecks size={18}/>{t('View log', 'लॉग देखें')}</button>}
           </div>
         </div>
+        {!role && <DemoScenarios journey={journey} busy={busy} select={open} inbox={() => navigate('Caretaker')}/>}
         {latestPrescription && latestPrescription.journeyId === journey.id && latestPrescription.id !== seenPrescription &&
           <div className="rx-delivered" role="status">
             <FileText size={21}/>
@@ -264,11 +274,10 @@ function Workspace({ settings, role, toggleLanguage }: {
       {journey && screen === 'Activity log' && <Log journey={journey} back={toJourney}
         preparing={currentAction?.action === 'grant' || currentAction?.action === 'return'
           || (currentAction?.action === 'report' && currentAction.doctorAvailable)}/>}
-      {journey && <DemoNote/>}
     </main>
     {modal && journey && <Modal restricted={!!role} externalAvailable={cloud.external} key={modal} kind={modal} today={today} now={now} settings={settings} close={() => { setModal(undefined); setError('') }}
       open={open} journey={journey} busy={busy} act={act} inCall={inCall} error={error}
-      navigate={navigate} available={available} setAvailable={setAvailable}/>}
+      navigate={navigate} available={available} setAvailable={setAvailable} scenarioChanged={scenarioChanged}/>}
   </PendingAction.Provider>
 }
 

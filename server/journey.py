@@ -122,7 +122,7 @@ class Action(BaseModel):
     action: Literal[
         "report", "grant", "decline", "return", "reply", "finish", "reset", "restore",
         "patient", "doctor", "caretaker", "daily", "emergency", "read", "prescribe", "sync",
-        "disconnect", "profile", "checkin", "schedule", "stop", "dose",
+        "disconnect", "profile", "checkin", "schedule", "stop", "dose", "explore", "fresh",
     ]
     doctorAvailable: bool = False
     reply: ClinicianReply | None = None
@@ -206,8 +206,13 @@ def apply_action(
     if action.action == "reset":
         return journey.reset_episode(), None
 
-    if action.action == "restore":
+    if action.action in {"restore", "fresh"}:
         return Journey(), None
+
+    if action.action == "explore":
+        from server.scenarios import completed_journey
+
+        return completed_journey()
 
     if action.action in {"patient", "doctor"} and journey.stage != "ready":
         raise TransitionError("Start a new call before changing the patient or usual doctor.")
